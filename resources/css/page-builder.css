@@ -1,0 +1,109 @@
+/*
+ * Qowwa Page Builder — base styles.
+ *
+ * Rules that make blocks look like YOUR site instead of like this package:
+ *  1. Everything lives in @layer page-builder. Any unlayered host CSS wins, always.
+ *  2. Only structure (grid, spacing) is opinionated. Typography and colour inherit.
+ *  3. Visual choices read --pb-* tokens with inherit/system fallbacks, so a theme
+ *     can restyle everything by setting a handful of variables (docs/theming.md).
+ */
+@layer page-builder {
+    .pb-page {
+        --pb-gap-none: 0;
+        --pb-gap-sm: .5rem;
+        --pb-gap-md: 1.5rem;
+        --pb-gap-lg: 3rem;
+        --pb-block-gap: 1rem;
+    }
+
+    /* ---- layout: 12-column grid, mobile first --------------------------- */
+    .pb-row {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        column-gap: var(--pb-gap-md);
+        margin-block-end: var(--pb-row-gap, 1.5rem);
+    }
+    .pb-row--gap-none { column-gap: var(--pb-gap-none); }
+    .pb-row--gap-sm { column-gap: var(--pb-gap-sm); }
+    .pb-row--gap-md { column-gap: var(--pb-gap-md); }
+    .pb-row--gap-lg { column-gap: var(--pb-gap-lg); }
+    .pb-row--align-start { align-items: start; }
+    .pb-row--align-center { align-items: center; }
+    .pb-row--align-end { align-items: end; }
+    .pb-row--align-stretch { align-items: stretch; }
+
+    .pb-col { grid-column: span var(--pb-span, 12); min-width: 0; }
+    @media (min-width: 768px) {
+        .pb-col { grid-column: span var(--pb-span-md, var(--pb-span, 12)); }
+    }
+    @media (min-width: 1024px) {
+        .pb-col { grid-column: span var(--pb-span-lg, var(--pb-span-md, var(--pb-span, 12))); }
+    }
+
+    /* ---- blocks: structure only, appearance inherited -------------------- */
+    .pb-heading { margin-block: 0 var(--pb-block-gap); font-family: var(--pb-font-heading, inherit); color: var(--pb-heading-color, inherit); }
+    .pb-text { margin-block-end: var(--pb-block-gap); font-family: var(--pb-font-body, inherit); color: var(--pb-text-color, inherit); }
+    .pb-text > :first-child { margin-block-start: 0; }
+    .pb-image { margin: 0 0 var(--pb-block-gap); }
+    .pb-image img { display: block; max-width: 100%; height: auto; border-radius: var(--pb-radius, 0); }
+    .pb-align-start { text-align: start; }
+    .pb-align-center { text-align: center; }
+    .pb-align-end { text-align: end; }
+    .pb-button-wrap { margin-block-end: var(--pb-block-gap); }
+
+    .pb-image figcaption { margin-top: .5em; font-size: .875em; opacity: .75; }
+    .pb-divider { border: 0; border-top: 1px var(--pb-divider-style, solid) var(--pb-border, currentColor); opacity: .25; margin: var(--pb-block-gap) 0; }
+    .pb-divider--dashed { --pb-divider-style: dashed; }
+    .pb-divider--dotted { --pb-divider-style: dotted; }
+    .pb-divider--short { width: 4rem; }
+    .pb-quote { margin: 0 0 var(--pb-block-gap); padding-inline-start: 1em; border-inline-start: 3px solid var(--pb-primary, currentColor); }
+    .pb-quote blockquote { margin: 0; font-size: 1.15em; font-style: italic; }
+    .pb-quote figcaption { margin-top: .5em; }
+    .pb-quote cite { font-style: normal; font-weight: 600; }
+    .pb-quote__role { opacity: .7; margin-inline-start: .5em; }
+    .pb-list { margin: 0 0 var(--pb-block-gap); }
+    .pb-list--checks { list-style: none; padding-inline-start: 0; }
+    .pb-list--checks li::before { content: "\2713"; color: var(--pb-primary, currentColor); font-weight: 700; margin-inline-end: .5em; }
+    .pb-video { margin-bottom: var(--pb-block-gap); width: 100%; }
+    .pb-video iframe { width: 100%; height: 100%; border: 0; border-radius: var(--pb-radius, 0); }
+    .pb-card { margin-bottom: var(--pb-block-gap); border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: var(--pb-radius, .5rem); overflow: hidden; background: var(--pb-surface, transparent); }
+    .pb-card__image { display: block; width: 100%; height: auto; }
+    .pb-card__body { padding: 1.25em; }
+    .pb-card__title { margin: 0 0 .5em; font-family: var(--pb-font-heading, inherit); }
+    .pb-card__text { margin: 0 0 1em; }
+    .pb-accordion { margin-bottom: var(--pb-block-gap); }
+    .pb-accordion__item { border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+    .pb-accordion__item summary { cursor: pointer; padding: .75em 0; font-weight: 600; }
+    .pb-accordion__answer { padding: 0 0 1em; }
+    .pb-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pb-gap-sm, .5rem); margin-bottom: var(--pb-block-gap); }
+    @media (min-width: 768px) { .pb-gallery { grid-template-columns: repeat(var(--pb-gallery-cols, 3), minmax(0, 1fr)); } }
+    .pb-gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--pb-radius, 0); display: block; }
+
+    .pb-spacer--sm { height: 1rem; }
+    .pb-spacer--md { height: 2rem; }
+    .pb-spacer--lg { height: 4rem; }
+    .pb-spacer--xl { height: 6rem; }
+}
+
+/*
+ * Buttons are rendered as <a>, and sites almost always style `a {}` globally (colour, underline).
+ * Layered rules would lose to that, so button rules are deliberately UNLAYERED but low-specificity
+ * (0,1,1). If your theme maps 'button.*' classes, the package button classes are not emitted at all,
+ * so your own component CSS is never fought (docs/theming.md).
+ */
+a.pb-button,
+a.pb-button:visited {
+    display: inline-block;
+    padding: .6em 1.2em;
+    border: 1px solid transparent;
+    border-radius: var(--pb-radius, .375rem);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    background: var(--pb-primary, CanvasText);
+    color: var(--pb-on-primary, Canvas);
+}
+a.pb-button:hover { filter: brightness(.92); text-decoration: none; }
+a.pb-button--secondary { background: var(--pb-secondary, GrayText); color: var(--pb-on-secondary, Canvas); }
+a.pb-button--outline { background: transparent; color: var(--pb-primary, CanvasText); border-color: currentColor; }

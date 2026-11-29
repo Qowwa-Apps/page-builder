@@ -1,0 +1,23 @@
+providers:
+  - Workbench\App\Providers\WorkbenchServiceProvider
+  - Workbench\App\Providers\AdminPanelProvider
+
+migrations: true
+seeders:
+  - Workbench\Database\Seeders\DatabaseSeeder
+
+workbench:
+  start: /admin
+  install: true
+  health: false
+  discovers:
+    web: false
+    config: false
+    commands: false
+    components: false
+    views: false
+  build:
+    - create-sqlite-db
+    - migrate-fresh
+  assets: []
+  sync: []

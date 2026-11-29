@@ -1,0 +1,56 @@
+{
+    "name": "qowwa-apps/page-builder",
+    "description": "WordPress-style visual page builder for Filament: live canvas, rows, columns and blocks that inherit your site theme.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["filament", "laravel", "page-builder", "cms"],
+    "require": {
+        "php": "^8.2",
+        "filament/filament": "^4.0|^5.0",
+        "spatie/laravel-package-tools": "^1.16",
+        "illuminate/contracts": "^11.28|^12.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.18",
+        "orchestra/testbench": "^9.0|^10.0",
+        "pestphp/pest": "^3.0",
+        "pestphp/pest-plugin-arch": "^3.0",
+        "pestphp/pest-plugin-laravel": "^3.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Qowwa\\PageBuilder\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Qowwa\\PageBuilder\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/",
+            "Workbench\\Database\\Seeders\\": "workbench/database/seeders/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/pest",
+        "lint": "vendor/bin/pint",
+        "analyse": "vendor/bin/phpstan analyse",
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "vendor/bin/testbench workbench:build && vendor/bin/testbench filament:assets && vendor/bin/testbench serve --host=0.0.0.0"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": ["Qowwa\\PageBuilder\\PageBuilderServiceProvider"]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

@@ -1,0 +1,9 @@
+/vendor
+/node_modules
+/build
+.phpunit.cache
+.phpunit.result.cache
+composer.lock
+/workbench/bootstrap/cache/*
+/workbench/database/*.sqlite
+.DS_Store

@@ -1,0 +1,13 @@
+services:
+  app:
+    build: ./docker
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      HOME: /tmp
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    tty: true

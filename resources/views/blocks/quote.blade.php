@@ -1,0 +1,1 @@
+<figure class="{{ $cls('quote', 'pb-quote') }}"{!! $pb !!}><blockquote>{{ $props['text'] }}</blockquote>@if (! empty($props['author']))<figcaption><cite>{{ $props['author'] }}</cite>@if (! empty($props['role']))<span class="pb-quote__role">{{ $props['role'] }}</span>@endif</figcaption>@endif</figure>

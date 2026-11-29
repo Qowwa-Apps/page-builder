@@ -1,0 +1,6 @@
+/* Sample site #1: hand-written CSS. Knows nothing about the page builder. */
+body { margin: 0; background: #fffaf3; color: #2b2118; font: 18px/1.7 Georgia, serif; }
+.site-container { max-width: 1040px; margin: 0 auto; padding: 3rem 1.5rem; }
+h1, h2, h3, h4 { letter-spacing: -.01em; line-height: 1.15; }
+h1 { font-size: 3.2rem; border-bottom: 3px double #b4231a; padding-bottom: .4rem; }
+a { color: #b4231a; }

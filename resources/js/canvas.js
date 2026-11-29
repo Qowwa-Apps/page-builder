@@ -1,0 +1,311 @@
+/*
+ * Page Builder canvas overlay. Runs INSIDE the editor iframe, on top of the real site markup.
+ * All editor UI lives in a Shadow DOM so site CSS cannot restyle it and it cannot restyle the site.
+ * Protocol: window.postMessage({pb: 1, type, ...}) with an origin check on both sides.
+ */
+(function () {
+    if (window.__pbCanvas) return;
+    window.__pbCanvas = true;
+
+    var PB = 1, ORIGIN = location.origin;
+    var send = function (type, data) { window.parent.postMessage(Object.assign({ pb: PB, type: type }, data || {}), ORIGIN); };
+    var $ = function (sel, ctx) { return (ctx || document).querySelector(sel); };
+    var $$ = function (sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); };
+    var byId = function (id) { return id ? document.querySelector('[data-pb-id="' + CSS.escape(id) + '"]') : null; };
+    var typeOf = function (el) { var t = el.getAttribute('data-pb-type'); return t === 'row' || t === 'column' ? t : 'block'; };
+
+    // Minimal page-level helper CSS: only makes empty columns reachable. Nothing visual.
+    var helper = document.createElement('style');
+    helper.textContent = '[data-pb-type="column"]:empty{min-height:72px}[data-pb-root]{min-height:50vh;padding-bottom:64px}';
+    document.head.appendChild(helper);
+
+    var host = document.createElement('div');
+    host.style.cssText = 'all:initial;position:absolute;top:0;left:0;width:0;height:0;z-index:2147483000';
+    document.body.appendChild(host);
+    var root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<style>' +
+        ':host{all:initial}*{box-sizing:border-box;font:12px/1.2 system-ui,sans-serif}' +
+        '.box{position:absolute;pointer-events:none;border:2px solid #6366f1;border-radius:2px}' +
+        '.box.hover{border-style:dashed;opacity:.7}.box.sel{border-style:solid}' +
+        '.bar{position:absolute;display:flex;gap:2px;background:#4f46e5;color:#fff;padding:2px;border-radius:4px;pointer-events:auto;white-space:nowrap}' +
+        '.bar b{padding:3px 6px;font-weight:600;text-transform:capitalize}' +
+        'button{all:unset;cursor:pointer;padding:3px 7px;border-radius:3px;color:#fff;font:12px system-ui}' +
+        'button:hover{background:rgba(255,255,255,.25)}button.danger:hover{background:#dc2626}' +
+        '.ph-outline{position:absolute;pointer-events:none;border:2px dashed #a5b4fc;background:rgba(238,242,255,.45);border-radius:4px}' +
+        '.ph{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);white-space:nowrap;padding:6px 12px;border-radius:999px;background:#fff;color:#4f46e5;border:1px solid #a5b4fc;box-shadow:0 1px 3px rgba(0,0,0,.1);cursor:pointer}' +
+        '.ph:hover{background:#eef2ff}' +
+        '.add-row{white-space:nowrap;position:absolute;pointer-events:auto;transform:translate(-50%,-50%);background:#4f46e5;color:#fff;border-radius:999px;padding:6px 14px;box-shadow:0 2px 6px rgba(0,0,0,.2)}' +
+        '.add-row.ghost{opacity:.85;padding:4px 12px}' +
+        '.bar svg{width:14px;height:14px;display:block}' +
+        /* Resize grips: always visible on the active row so editors can find them. */
+        '.handle{position:absolute;width:16px;margin-left:-8px;cursor:col-resize;pointer-events:auto;display:flex;justify-content:center;align-items:center;touch-action:none;user-select:none}' +
+        '.add-col{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:999px;background:#4f46e5;color:#fff;font:600 16px/26px system-ui;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.2)}' +
+        '.add-col:hover{background:#4338ca}' +
+        '.handle::before{content:"";position:absolute;top:0;bottom:0;width:2px;background:#6366f1;opacity:.35;border-radius:2px}' +
+        '.handle i{position:relative;width:8px;height:28px;border-radius:4px;background:#fff;border:2px solid #6366f1}' +
+        '.handle:hover::before,.handle.drag::before{opacity:1}.handle:hover i,.handle.drag i{background:#6366f1}' +
+        '.tip{position:absolute;pointer-events:none;background:#111827;color:#fff;padding:2px 6px;border-radius:4px}' +
+        '</style><div id="layer"></div>';
+    var layer = $('#layer', root);
+
+    var selectedId = null, hoverEl = null, dragging = false;
+
+    function rect(el) {
+        var r = el.getBoundingClientRect();
+        return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height };
+    }
+    function box(cls, r) {
+        var d = document.createElement('div');
+        d.className = 'box ' + cls;
+        d.style.cssText = 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px';
+        return d;
+    }
+    function btn(label, title, fn, cls) {
+        var b = document.createElement('button');
+        b.textContent = label; b.title = title; if (cls) b.className = cls;
+        b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+        return b;
+    }
+    var ICONS = {
+        settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1z',
+        up: 'M12 19V5m-6 6 6-6 6 6', down: 'M12 5v14m6-6-6 6-6-6', left: 'M19 12H5m6-6-6 6 6 6', right: 'M5 12h14m-6 6 6-6-6-6',
+        copy: 'M8 8h11v11H8zM5 16V5h11', bin: 'M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3', parent: 'M15 19V9H5m4-4L5 9l4 4'
+    };
+    function icon(name) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICONS[name] + '"/></svg>';
+    }
+    function ibtn(name, title, fn, cls) {
+        var b = btn('', title, fn, cls);
+        b.innerHTML = icon(name);
+        b.setAttribute('aria-label', title);
+        return b;
+    }
+    function labelOf(el) {
+        var k = typeOf(el);
+        return k === 'row' ? 'Row' : k === 'column' ? 'Column' : (el.getAttribute('data-pb-label') || el.getAttribute('data-pb-type'));
+    }
+    function siblingsOf(el) { return Array.prototype.filter.call(el.parentElement.children, function (c) { return c.hasAttribute('data-pb-id'); }); }
+
+    function toolbar(el) {
+        var id = el.getAttribute('data-pb-id'), kind = typeOf(el), r = rect(el);
+        var bar = document.createElement('div');
+        bar.className = 'bar';
+        var label = document.createElement('b');
+        label.textContent = labelOf(el);
+        bar.appendChild(label);
+        var parent = el.parentElement && el.parentElement.closest('[data-pb-id]');
+        if (parent) bar.appendChild(ibtn('parent', 'Select the ' + labelOf(parent).toLowerCase() + ' around this', function () { select(parent.getAttribute('data-pb-id')); }));
+        if (kind !== 'column') bar.appendChild(ibtn('settings', 'Edit settings (or double-click)', function () { send('settings', { id: id }); }));
+        if (kind === 'row') bar.appendChild(btn('+ Column', 'Add a column, then drag the grips to size it', function () { send('add-column', { rowId: id }); }));
+        if (kind === 'column') bar.appendChild(btn('+ Block', 'Add a block to this column', function () { send('add-block', { columnId: id, index: null }); }));
+        if (kind === 'column' && parent) bar.appendChild(btn('+ Column', 'Add another column to this row', function () { send('add-column', { rowId: parent.getAttribute('data-pb-id') }); }));
+        if (kind === 'block') bar.appendChild(btn('+ Block', 'Add a block below this one', function () {
+            var col = el.parentElement.closest('[data-pb-id]');
+            send('add-block', { columnId: col.getAttribute('data-pb-id'), index: siblingsOf(el).indexOf(el) + 1 });
+        }));
+        var horizontal = kind === 'column';
+        bar.appendChild(ibtn(horizontal ? 'left' : 'up', horizontal ? 'Move left' : 'Move up', function () { send('move', { id: id, dir: -1 }); }));
+        bar.appendChild(ibtn(horizontal ? 'right' : 'down', horizontal ? 'Move right' : 'Move down', function () { send('move', { id: id, dir: 1 }); }));
+        bar.appendChild(ibtn('copy', 'Duplicate', function () { send('duplicate', { id: id }); }));
+        bar.appendChild(ibtn('bin', 'Delete', function () { send('remove', { id: id }); }, 'danger'));
+        layer.appendChild(bar);
+        var top = r.y - bar.offsetHeight - 4;
+        bar.style.left = Math.max(4, r.x) + 'px';
+        bar.style.top = (top < scrollY + 4 ? r.y + 4 : top) + 'px';
+    }
+
+    function activeRows() {
+        return [hoverEl, byId(selectedId)].map(function (el) { return el && el.closest('[data-pb-type="row"]'); });
+    }
+
+    function handles() {
+        if (innerWidth < 768) return; // columns stack below 768px: nothing to resize
+        var active = activeRows();
+        $$('[data-pb-type="row"]').forEach(function (row) {
+            if (active.indexOf(row) === -1) return;
+            var cols = $$(':scope > [data-pb-type="column"]', row);
+            // Round "+" on the row's right edge: the obvious way to add a column.
+            var rr = rect(row), add = document.createElement('button');
+            add.className = 'add-col';
+            add.textContent = '+';
+            add.title = 'Add a column';
+            add.setAttribute('aria-label', 'Add a column');
+            add.style.left = (rr.x + rr.w - 18) + 'px';
+            add.style.top = (rr.y + rr.h / 2) + 'px';
+            add.addEventListener('click', function (e) { e.stopPropagation(); send('add-column', { rowId: row.getAttribute('data-pb-id') }); });
+            layer.appendChild(add);
+            for (var i = 0; i < cols.length - 1; i++) (function (l, rgt) {
+                var a = rect(l), b = rect(rgt), x = (a.x + a.w + b.x) / 2;
+                var h = document.createElement('div');
+                h.className = 'handle';
+                h.title = 'Drag to resize';
+                h.appendChild(document.createElement('i'));
+                h.style.cssText = 'left:' + x + 'px;top:' + a.y + 'px;height:' + Math.max(a.h, b.h) + 'px';
+                h.addEventListener('pointerdown', function (e) { startResize(e, row, l, rgt, h); });
+                layer.appendChild(h);
+            })(cols[i], cols[i + 1]);
+        });
+    }
+
+    /** Span the column renders with at md+ (read from its own inline custom properties, not guessed from pixels). */
+    function spanOf(col) {
+        var v = parseInt(col.style.getPropertyValue('--pb-span-md') || col.style.getPropertyValue('--pb-span'), 10);
+        return v > 0 ? v : 12;
+    }
+
+    var swallowClick = false;
+
+    function startResize(e, row, l, rgt, h) {
+        if (dragging || e.button !== 0) return;
+        e.preventDefault(); e.stopPropagation();
+        dragging = true; h.classList.add('drag');
+        try { h.setPointerCapture(e.pointerId); } catch (err) { /* capture is a nicety */ }
+        var html = document.documentElement, prevSelect = html.style.userSelect;
+        html.style.userSelect = 'none';
+        var orig = [l.style.getPropertyValue('--pb-span-md'), rgt.style.getPropertyValue('--pb-span-md')];
+        var gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+        var unit = (row.getBoundingClientRect().width + gap) / 12;
+        var sl = spanOf(l), total = sl + spanOf(rgt), startX = e.clientX, next = sl, done = false;
+        var tip = document.createElement('div'); tip.className = 'tip'; layer.appendChild(tip);
+        function paint(a) { l.style.setProperty('--pb-span-md', a); rgt.style.setProperty('--pb-span-md', total - a); }
+        function move(ev) {
+            if (done) return;
+            next = Math.max(1, Math.min(total - 1, Math.round(sl + (ev.clientX - startX) / unit)));
+            paint(next);
+            var r = rect(l); tip.textContent = next + ' / ' + (total - next);
+            tip.style.left = (r.x + r.w - 20) + 'px'; tip.style.top = (r.y + 4) + 'px';
+            h.style.left = ((r.x + r.w + rect(rgt).x) / 2) + 'px';
+        }
+        // One exit for every way a drag can end; always leaves the overlay usable.
+        function finish(commit) {
+            if (done) return;
+            done = true;
+            try {
+                ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { h.removeEventListener(t, handlers[t]); });
+                tip.remove(); h.classList.remove('drag');
+                html.style.userSelect = prevSelect;
+                if (commit && next !== sl) {
+                    // Keep the new spans inline until the server patch replaces the row: no jump.
+                    paint(next);
+                    swallowClick = true; setTimeout(function () { swallowClick = false; }, 0);
+                    send('resize', { id: l.getAttribute('data-pb-id'), span: next, bp: 'md' });
+                } else {
+                    [l, rgt].forEach(function (c, i) { orig[i] ? c.style.setProperty('--pb-span-md', orig[i]) : c.style.removeProperty('--pb-span-md'); });
+                }
+            } finally {
+                dragging = false;
+                schedule();
+            }
+        }
+        var handlers = {
+            pointermove: move,
+            pointerup: function () { finish(true); },
+            pointercancel: function () { finish(false); },
+            lostpointercapture: function () { finish(true); },
+        };
+        Object.keys(handlers).forEach(function (t) { h.addEventListener(t, handlers[t]); });
+    }
+
+    function placeholders() {
+        $$('[data-pb-type="column"]').forEach(function (col) {
+            if (col.querySelector('[data-pb-id]')) return;
+            var r = rect(col), o = document.createElement('div');
+            o.className = 'ph-outline';
+            o.style.cssText = 'left:' + (r.x + 2) + 'px;top:' + (r.y + 2) + 'px;width:' + (r.w - 4) + 'px;height:' + (r.h - 4) + 'px';
+            layer.appendChild(o);
+            // Only the button adds a block; the rest of the empty column stays clickable to select it.
+            var p = document.createElement('button');
+            p.className = 'ph';
+            p.textContent = '+ Add block';
+            p.style.left = (r.x + r.w / 2) + 'px';
+            p.style.top = (r.y + r.h / 2) + 'px';
+            p.addEventListener('click', function (e) { e.stopPropagation(); send('add-block', { columnId: col.getAttribute('data-pb-id'), index: null }); });
+            layer.appendChild(p);
+        });
+    }
+
+    function addRowButton() {
+        var pageRoot = $('[data-pb-root]');
+        if (!pageRoot) return;
+        var rows = $$(':scope > [data-pb-type="row"]', pageRoot), r = rect(pageRoot);
+        function place(y, index, ghost) {
+            var b = document.createElement('button');
+            b.className = 'add-row' + (ghost ? ' ghost' : '');
+            b.textContent = '+ Add row';
+            b.title = index === null ? 'Add a row at the end' : 'Add a row here';
+            b.addEventListener('click', function (e) { e.stopPropagation(); send('add-row', { index: index }); });
+            b.style.left = (r.x + r.w / 2) + 'px';
+            b.style.top = y + 'px';
+            layer.appendChild(b);
+        }
+        // Between rows: right after the row being hovered or selected.
+        var active = [byId(selectedId), hoverEl].map(function (el) { return el && el.closest('[data-pb-type="row"]'); }).filter(Boolean)[0];
+        var i = rows.indexOf(active);
+        if (i > -1 && i < rows.length - 1) {
+            var a = rect(rows[i]), n = rect(rows[i + 1]);
+            place((a.y + a.h + n.y) / 2, i + 1, true);
+        }
+        var last = rows[rows.length - 1];
+        place(last ? rect(last).y + rect(last).h + 28 : r.y + 40, null, false);
+    }
+
+    function draw() {
+        layer.textContent = '';
+        var sel = byId(selectedId);
+        if (selectedId && !sel) selectedId = null;
+        if (hoverEl && hoverEl !== sel && document.contains(hoverEl)) layer.appendChild(box('hover', rect(hoverEl)));
+        if (sel) { layer.appendChild(box('sel', rect(sel))); toolbar(sel); }
+        placeholders(); handles(); addRowButton();
+    }
+    var queued = false;
+    function schedule() { if (queued || dragging) return; queued = true; requestAnimationFrame(function () { queued = false; draw(); }); }
+
+    function select(id) { selectedId = id; send('select', { id: id }); schedule(); }
+
+    var inOverlay = function (e) { var t = e.composedPath()[0]; return t === host || (t && t.getRootNode && t.getRootNode() === root); };
+
+    document.addEventListener('pointerover', function (e) {
+        // Over our own grips/buttons the target is retargeted to the host: keep the hover as is,
+        // otherwise the grip under the cursor would be redrawn away.
+        if (dragging || inOverlay(e)) return;
+        var el = e.target.closest && e.target.closest('[data-pb-id]');
+        if (el !== hoverEl) { hoverEl = el; schedule(); }
+    });
+    document.addEventListener('click', function (e) {
+        if (swallowClick) { swallowClick = false; e.preventDefault(); e.stopPropagation(); return; }
+        if (inOverlay(e)) return;
+        e.preventDefault(); // never navigate away inside the editor
+        var el = e.target.closest && e.target.closest('[data-pb-id]');
+        select(el ? el.getAttribute('data-pb-id') : null);
+    }, true);
+    document.addEventListener('dblclick', function (e) {
+        var el = e.target.closest && e.target.closest('[data-pb-id]');
+        if (el && typeOf(el) !== 'column') send('settings', { id: el.getAttribute('data-pb-id') });
+    });
+    document.addEventListener('keydown', function (e) {
+        var mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+        if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); send('undo'); }
+        else if (mod && ((k === 'z' && e.shiftKey) || k === 'y')) { e.preventDefault(); send('redo'); }
+        else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) { e.preventDefault(); send('remove', { id: selectedId }); }
+        else if (e.key === 'Escape') { select(null); }
+    });
+    document.addEventListener('submit', function (e) { e.preventDefault(); }, true);
+    addEventListener('resize', schedule);
+    addEventListener('scroll', schedule, { passive: true });
+    new ResizeObserver(schedule).observe(document.body);
+
+    addEventListener('message', function (e) {
+        if (e.origin !== ORIGIN || e.source !== window.parent || !e.data || e.data.pb !== PB) return;
+        var m = e.data;
+        if (m.type === 'patch') {
+            dragging = false; // safety net: a patch always means no drag is in progress
+            var target = m.rowId ? byId(m.rowId) : $('[data-pb-root]');
+            if (target) target.outerHTML = m.html; else if (m.full) { var r = $('[data-pb-root]'); if (r) r.outerHTML = m.full; }
+            hoverEl = null;
+            schedule();
+        } else if (m.type === 'select') { selectedId = m.id; schedule(); }
+    });
+
+    send('ready');
+    schedule();
+})();

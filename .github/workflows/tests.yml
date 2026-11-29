@@ -1,0 +1,23 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+        filament: ['^4.0', '^5.0']
+        exclude:
+          - php: '8.2'
+            filament: '^5.0'   # adjust to the PHP floor of the Filament 5 release you target
+    name: PHP ${{ matrix.php }} / Filament ${{ matrix.filament }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '${{ matrix.php }}', extensions: intl, coverage: none }
+      - run: composer require "filament/filament:${{ matrix.filament }}" --no-interaction --no-update
+      - run: composer update --prefer-stable --no-interaction
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --memory-limit=1G
+      - run: vendor/bin/pest
