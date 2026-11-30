@@ -51,6 +51,6 @@
             "providers": ["Qowwa\\PageBuilder\\PageBuilderServiceProvider"]
         }
     },
-    "minimum-stability": "0.1.0",
+    "minimum-stability": "dev",
     "prefer-stable": true
 }
