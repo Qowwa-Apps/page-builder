@@ -45,7 +45,7 @@ it('applies theme classes and tokens without touching blocks', function () {
 
     $html = app(Renderer::class)->page(sampleDocument(), 'T');
 
-    expect($html)->toContain('btn btn-primary')->toContain(':root{--pb-primary:#ff0066;}');
+    expect($html)->toContain('btn btn-primary')->toContain('.pb-page{--pb-primary:#ff0066;}');
 });
 
 it('upgrades old block props via upgrade()', function () {

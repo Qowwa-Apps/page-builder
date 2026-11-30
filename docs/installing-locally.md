@@ -63,6 +63,58 @@ return $panel
 
 A **Pages** item appears in the panel. Create a page, then click **Edit content** to open the visual editor.
 
+The resource lives at `/admin/page-builder/pages`, so it doesn't collide with a host `Pages` resource. Move or rename it from the plugin:
+
+```php
+PageBuilderPlugin::make()
+    ->slug('builder-pages')            // /admin/builder-pages
+    ->navigationLabel('Builder pages')
+    ->navigationGroup('Content')
+    ->navigationSort(2);
+```
+
+### Already have a page model? Use it
+
+If the app already has a `Page` model and resource, don't use the package's table or resource. Add a JSON column, then:
+
+```php
+// config/page-builder.php
+'model' => App\Models\Page::class,
+'route' => ['enabled' => false],   // keep your own routes
+```
+
+```php
+use Qowwa\PageBuilder\Content\HasPageBuilderContent;
+use Qowwa\PageBuilder\Contracts\PageBuilderModel;
+
+class Page extends Model implements PageBuilderModel
+{
+    use HasPageBuilderContent;
+
+    // Only if your columns differ from the defaults (content / title / theme / status):
+    public function pageBuilderContentColumn(): string { return 'builder_content'; }
+
+    public function scopePageBuilderPublished(Builder $query): Builder { return $query->published(); }
+}
+```
+
+Register the plugin without its own resource, and reuse the editor in yours:
+
+```php
+$panel->plugin(PageBuilderPlugin::make()->resource(false));
+
+// app/Filament/Resources/Pages/Pages/EditPageContent.php
+class EditPageContent extends \Qowwa\PageBuilder\Filament\Resources\PageResource\Pages\EditContent
+{
+    protected static string $resource = PageResource::class;
+}
+
+// PageResource::getPages(): add  'content' => EditPageContent::route('/{record}/content')
+// EditPage::getHeaderActions(): add  \Qowwa\PageBuilder\Filament\Actions\EditContentAction::make()
+```
+
+Render it in your own page view with `app(Qowwa\PageBuilder\Rendering\Renderer::class)->render($page->getPageBuilderContent(), theme: ...)`. See ADR-0007.
+
 ## 5. Make blocks look like your site (recommended)
 
 ```bash
@@ -103,3 +155,6 @@ sail composer remove qowwa-apps/page-builder
 ```
 
 Then delete the `repositories` entry and the extra volume line.
+
+## Uploaded images don't show?
+Images are stored on the `public` disk and served from `/storage`. Run `php artisan storage:link` once, and make sure `APP_URL` matches the address you open the site on (including the port): the image URL is built from it, so `APP_URL=http://localhost` with the site on `localhost:8000` gives broken images.

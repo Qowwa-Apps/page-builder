@@ -42,6 +42,7 @@
 - Every node has a ULID `id`: stable addresses for editor messages.
 - 12-column grid. `span` is mobile-first and per breakpoint (`base`, `md` ≥768px, `lg` ≥1024px); a missing key falls back to the smaller one. Below 768px columns stack.
 - Operations (`addRow`, `addColumn`, `resizeColumn`, `insertBlock`, `updateProps`, `move`, `duplicate`, `remove`) return a **new** `Document`. `resizeColumn` moves the boundary with the neighbouring column so a row always totals 12 (min 1 per column).
+- A block may own children like a column does (container blocks, e.g. `tabs` → `tab` → blocks; [ADR-0008](adr/0008-container-blocks.md)). `syncTabs` renames/reorders/adds/removes tabs in one step and keeps at least two.
 - Blocks carry `v`, the props schema version they were saved with, so `Block::upgrade()` can migrate old JSON lazily at render time.
 
 ## Blocks (`src/Blocks`, `src/Support/BlockRegistry`)
@@ -54,6 +55,7 @@ See [theming.md](theming.md). In short: a `Theme` supplies site stylesheets/scri
 `Renderer` runs: collect blocks → `upgrade()` stale props → group by type and call `prepare()` once per type (batch loading) → render nodes bottom-up with Blade (`nodes/row`, `nodes/column`, block views).
 - `RenderMode::Public`: clean HTML.
 - `RenderMode::Canvas`: identical HTML plus `data-pb-id` / `data-pb-type` attributes (and `data-pb-root`). **No extra wrappers**, so layout is pixel-identical. A feature test strips the attributes and compares with the public output.
+- Container blocks get their children pre-rendered as `$panels`. `partials/head` inlines the base CSS, the palette/token styles and `resources/js/page-builder.js` (tabs, carousel).
 - `Renderer::page()` pushes the HTML through the theme layout, so host headers/footers/fonts apply in both modes.
 
 ## Editor (`src/Filament`, `src/Http/Controllers/CanvasController`, `resources/js/canvas.js`)

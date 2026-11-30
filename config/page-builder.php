@@ -18,14 +18,17 @@ return [
         // Media
         Blocks\Image::class,
         Blocks\Gallery::class,
+        Blocks\Carousel::class,
         Blocks\Video::class,
         // Components
         Blocks\Button::class,
+        Blocks\Map::class,
         Blocks\Card::class,
         Blocks\Accordion::class,
         // Layout
         Blocks\Spacer::class,
         Blocks\Divider::class,
+        Blocks\Tabs::class,
     ],
 
     // Which theme from `themes` is used by default. A theme tells blocks how YOUR SITE looks.
@@ -42,10 +45,16 @@ return [
             'layout' => 'page-builder::layouts.default',
 
             // Design tokens (see docs/theming.md). Keys are --pb-* variables without the prefix.
-            // e.g. 'primary' => 'var(--color-brand-600)', 'font-heading' => '"Inter", sans-serif'
+            // e.g. 'primary' => 'var(--color-brand-600)', 'font-heading' => '"Inter", sans-serif'. Declared on .pb-page, so they
+            // may reference variables your layout defines on a wrapper element.
             'tokens' => [],
 
-            // Reuse your site's component classes, e.g. 'button.primary' => 'btn btn-primary'.
+            // Colours editors can pick (text, headings, buttons, quote/list/tabs/carousel accents). Primary and secondary
+            // come from the tokens above; add more, e.g. 'brand' => ['label' => 'Brand red', 'color' => '#b4231a'].
+            // Entries may set 'on' (text on top, default #fff) and 'swatch' (admin preview, needed when color is a var()).
+            'palette' => [],
+
+            // Reuse your site's component classes, e.g. 'button.solid.primary' => 'btn btn-primary', 'button' => 'btn-lg'.
             'classes' => [],
 
             'body_class' => '',

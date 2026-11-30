@@ -81,3 +81,69 @@ it('is immutable and round-trips through arrays', function () {
 it('rejects unknown ids', function () {
     Document::empty()->remove('nope');
 })->throws(InvalidArgumentException::class);
+
+function docWithTabs(): array
+{
+    $tabs = Document::newBlock('tabs', ['align' => 'center'], 1, [Document::newTab('One'), Document::newTab('Two')]);
+    $d = Document::empty()->addRow(Document::newRow([12]));
+    $col = $d->rows[0]['children'][0]['id'];
+
+    return [$d->insertBlock($col, $tabs), $tabs['id'], array_column($tabs['children'], 'id'), $col];
+}
+
+it('holds blocks inside a tab and addresses them by id', function () {
+    [$d, , [$one, $two]] = docWithTabs();
+    $block = Document::newBlock('heading', ['text' => 'Inside']);
+    $d = $d->insertBlock($two, $block);
+
+    expect($d->find($two)['children'][0]['id'])->toBe($block['id'])
+        ->and($d->rowIdOf($block['id']))->toBe($d->rows[0]['id'])
+        ->and($d->find($one)['children'])->toBe([]);
+});
+
+it('refuses tabs inside tabs', function () {
+    [$d, , [$one]] = docWithTabs();
+    $d->insertBlock($one, Document::newBlock('tabs', [], 1, [Document::newTab('A'), Document::newTab('B')]));
+})->throws(InvalidArgumentException::class, 'inside tabs');
+
+it('syncs tabs: rename, reorder, add, remove, keeping content', function () {
+    [$d, $tabsId, [$one, $two]] = docWithTabs();
+    $block = Document::newBlock('heading', ['text' => 'Kept']);
+    $d = $d->insertBlock($two, $block);
+
+    $d = $d->syncTabs($tabsId, [['id' => $two, 'title' => 'Second'], ['id' => $one, 'title' => 'First'], ['id' => null, 'title' => ' ']]);
+    $tabs = $d->find($tabsId)['children'];
+
+    expect(array_column($tabs, 'id'))->toHaveCount(3)->and(array_slice(array_column($tabs, 'id'), 0, 2))->toBe([$two, $one])
+        ->and(array_map(fn ($t) => $t['props']['title'], $tabs))->toBe(['Second', 'First', 'Tab 3'])
+        ->and($tabs[0]['children'][0]['id'])->toBe($block['id']);
+
+    $d = $d->syncTabs($tabsId, [['id' => $one, 'title' => 'Only'], ['id' => $tabs[2]['id'], 'title' => 'New']]);
+    expect($d->has($two))->toBeFalse()->and($d->has($block['id']))->toBeFalse();
+});
+
+it('never goes below two tabs', function () {
+    [$d, $tabsId, [$one]] = docWithTabs();
+    $d->syncTabs($tabsId, [['id' => $one, 'title' => 'Alone']]);
+})->throws(InvalidArgumentException::class, 'at least 2');
+
+it('refuses to remove a tab when only two are left, but allows it with three', function () {
+    [$d, $tabsId, [$one]] = docWithTabs();
+    expect(fn () => $d->remove($one))->toThrow(InvalidArgumentException::class);
+
+    $d = $d->syncTabs($tabsId, [['id' => $one, 'title' => 'A'], ['id' => null, 'title' => 'B'], ['id' => null, 'title' => 'C']]);
+    expect(count($d->remove($one)->find($tabsId)['children']))->toBe(2);
+});
+
+it('duplicates a tabs block with fresh ids all the way down', function () {
+    [$d, $tabsId, [$one]] = docWithTabs();
+    $d = $d->insertBlock($one, Document::newBlock('heading', ['text' => 'Deep']))->duplicate($tabsId);
+    $ids = [];
+    array_walk_recursive($d->toArray(), function ($v, $k) use (&$ids) {
+        if ($k === 'id') {
+            $ids[] = $v;
+        }
+    });
+
+    expect($ids)->toHaveCount(count(array_unique($ids)));
+});

@@ -7,10 +7,14 @@ namespace Qowwa\PageBuilder\Blocks;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Schemas\Components\Utilities\Get;
+use Qowwa\PageBuilder\Blocks\Concerns\HasThemeColor;
 
 /** "List" is a reserved word in PHP, hence the class name. Stored name stays "list". */
 final class ListBlock extends Block
 {
+    use HasThemeColor;
+
     public static function name(): string
     {
         return 'list';
@@ -35,7 +39,8 @@ final class ListBlock extends Block
     {
         return [
             ToggleButtons::make('style')->label('Style')->inline()->default('bullets')
-                ->options(['bullets' => 'Bullets', 'numbers' => 'Numbers', 'checks' => 'Check marks']),
+                ->options(['bullets' => 'Bullets', 'numbers' => 'Numbers', 'checks' => 'Check marks'])->live(),
+            self::colorField('Check mark colour')->visible(fn (Get $get): bool => $get('style') === 'checks'),
             Repeater::make('items')->label('Items')->simple(TextInput::make('text')->required())
                 ->addActionLabel('Add item')->reorderable()->minItems(1),
         ];
@@ -43,6 +48,6 @@ final class ListBlock extends Block
 
     public static function defaults(): array
     {
-        return ['style' => 'bullets', 'items' => ['First point', 'Second point', 'Third point']];
+        return ['style' => 'bullets', 'items' => ['First point', 'Second point', 'Third point'], 'color' => 'primary'];
     }
 }

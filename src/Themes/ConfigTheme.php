@@ -37,6 +37,33 @@ final class ConfigTheme implements Theme
         return $this->config['classes'] ?? [];
     }
 
+    public function palette(): array
+    {
+        $tokens = $this->tokens();
+        $entries = [
+            'primary' => ['label' => 'Primary', 'color' => $tokens['primary'] ?? '#1f2937', 'on' => $tokens['on-primary'] ?? '#fff'],
+            'secondary' => ['label' => 'Secondary', 'color' => $tokens['secondary'] ?? '#6b7280', 'on' => $tokens['on-secondary'] ?? '#fff'],
+        ];
+        // Config entries add colours, or refine primary/secondary (e.g. give a `var()` token a swatch for the admin).
+        foreach ((array) ($this->config['palette'] ?? []) as $key => $entry) {
+            $entry = is_array($entry) ? $entry : ['color' => (string) $entry];
+            $entries[$key] = array_merge($entries[$key] ?? [], array_filter($entry, fn ($value) => $value !== null && $value !== ''));
+        }
+
+        $palette = [];
+        foreach ($entries as $key => $entry) {
+            $color = (string) ($entry['color'] ?? '#000000');
+            $palette[$key] = [
+                'label' => (string) ($entry['label'] ?? ucfirst((string) $key)),
+                'color' => $color,
+                'on' => (string) ($entry['on'] ?? '#fff'),
+                'swatch' => (string) ($entry['swatch'] ?? $color),
+            ];
+        }
+
+        return $palette;
+    }
+
     public function bodyClass(): string
     {
         return $this->config['body_class'] ?? '';

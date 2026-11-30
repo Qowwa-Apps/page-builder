@@ -12,8 +12,8 @@ final class ShowPageController
 {
     public function __invoke(string $slug, Renderer $renderer, ThemeResolver $themes): Response
     {
-        $page = config('page-builder.model')::query()->published()->where('slug', $slug)->firstOrFail();
+        $page = config('page-builder.model')::query()->pageBuilderPublished()->where('slug', $slug)->firstOrFail();
 
-        return response($renderer->page($page->content, $page->title, theme: $themes->resolve($page->theme)));
+        return response($renderer->page($page->getPageBuilderContent(), $page->getPageBuilderTitle(), theme: $themes->resolve($page->getPageBuilderTheme())));
     }
 }

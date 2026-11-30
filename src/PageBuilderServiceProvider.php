@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qowwa\PageBuilder;
 
+use Qowwa\PageBuilder\Models\Page;
 use Qowwa\PageBuilder\Rendering\Renderer;
 use Qowwa\PageBuilder\Support\BlockRegistry;
 use Qowwa\PageBuilder\Themes\ThemeResolver;
@@ -20,8 +21,7 @@ final class PageBuilderServiceProvider extends PackageServiceProvider
             ->hasConfigFile()
             ->hasViews()
             ->hasRoute('web')
-            ->hasMigration('2026_11_26_000000_create_page_builder_pages_table')
-            ->runsMigrations();
+            ->hasMigration('2026_11_26_000000_create_page_builder_pages_table');
     }
 
     public function packageRegistered(): void
@@ -33,6 +33,11 @@ final class PageBuilderServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        // The pages table only exists for the package's own model. A host model brings its own table.
+        if (config('page-builder.model') === Page::class) {
+            $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        }
+
         // Registered at boot so config('page-builder.blocks') is final (and testable).
         $this->app->make(BlockRegistry::class)->register(config('page-builder.blocks', []));
     }

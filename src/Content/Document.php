@@ -7,6 +7,7 @@ namespace Qowwa\PageBuilder\Content;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Qowwa\PageBuilder\Blocks\Block;
 
 /**
  * Immutable value object for a page's node tree: rows > columns > blocks.
@@ -23,6 +24,12 @@ final class Document implements Arrayable
     public const GRID = 12;
 
     public const BREAKPOINTS = ['base', 'md', 'lg'];
+
+    /** Node types that hold blocks directly. */
+    public const BLOCK_CONTAINERS = ['column', 'tab'];
+
+    /** A tabs block never has fewer tabs than this. */
+    public const MIN_TABS = 2;
 
     /** @param list<array<string, mixed>> $rows */
     private function __construct(public readonly array $rows = []) {}
@@ -50,10 +57,25 @@ final class Document implements Arrayable
 
     // ---- factories for nodes ------------------------------------------------
 
-    /** @param array<string, mixed> $props @return array<string, mixed> */
-    public static function newBlock(string $type, array $props = [], int $version = 1): array
+    /**
+     * @param  array<string, mixed>  $props
+     * @param  list<array<string, mixed>>|null  $children  only for container blocks (e.g. the tabs of a tabs block)
+     * @return array<string, mixed>
+     */
+    public static function newBlock(string $type, array $props = [], int $version = 1, ?array $children = null): array
     {
-        return ['id' => (string) Str::ulid(), 'type' => $type, 'v' => $version, 'props' => $props];
+        $block = ['id' => (string) Str::ulid(), 'type' => $type, 'v' => $version, 'props' => $props];
+        if ($children !== null) {
+            $block['children'] = $children;
+        }
+
+        return $block;
+    }
+
+    /** One tab of a tabs block; it holds blocks like a column does. */
+    public static function newTab(string $title, array $children = []): array
+    {
+        return ['id' => (string) Str::ulid(), 'type' => 'tab', 'props' => ['title' => $title], 'children' => $children];
     }
 
     /** @param array<int|string, int>|int $span */
@@ -174,15 +196,41 @@ final class Document implements Arrayable
         return $this->set($rowPath, $row);
     }
 
-    /** Inserts a block node into a column. */
+    /** Inserts a block node into a column or a tab. Container blocks cannot go inside a tab. */
     public function insertBlock(string $columnId, array $block, ?int $index = null): self
     {
-        $path = $this->requirePath($columnId, 'column');
+        $path = $this->requirePath($columnId);
         $col = $this->get($path);
+        if (! in_array($col['type'], self::BLOCK_CONTAINERS, true)) {
+            throw new InvalidArgumentException("Node [{$columnId}] is not a column.");
+        }
+        if ($col['type'] === 'tab' && array_key_exists('children', $block)) {
+            throw new InvalidArgumentException('Tabs cannot be placed inside tabs.');
+        }
         $index = $index === null ? count($col['children']) : max(0, min($index, count($col['children'])));
         array_splice($col['children'], $index, 0, [$block]);
 
         return $this->set($path, $col);
+    }
+
+    /**
+     * Bring a block's stored props up to its class's current $version (see Block::upgrade()), so the
+     * editor shows and saves the current shape instead of stale keys that a later render would re-upgrade.
+     *
+     * @param  class-string<Block>  $class
+     */
+    public function upgradeBlock(string $id, string $class): self
+    {
+        $path = $this->requirePath($id);
+        $node = $this->get($path);
+        $from = (int) ($node['v'] ?? 1);
+        if ($from >= $class::$version) {
+            return $this;
+        }
+        $node['props'] = $class::upgrade($node['props'], $from);
+        $node['v'] = $class::$version;
+
+        return $this->set($path, $node);
     }
 
     /** @param array<string, mixed> $props merged over existing props */
@@ -195,9 +243,51 @@ final class Document implements Arrayable
         return $this->set($path, $node);
     }
 
+    /**
+     * Renames, reorders, adds and removes the tabs of a tabs block in one step. Entries with a known id keep
+     * their content; entries without one become new empty tabs; tabs left out are removed with their content.
+     *
+     * @param  array<int|string, array{id?: string|null, title?: string|null}>  $tabs
+     */
+    public function syncTabs(string $tabsId, array $tabs): self
+    {
+        $path = $this->requirePath($tabsId);
+        $node = $this->get($path);
+        if (! isset($node['children']) || in_array($node['type'], ['row', 'column', 'tab'], true)) {
+            throw new InvalidArgumentException("Node [{$tabsId}] is not a tabs block.");
+        }
+        $tabs = array_values($tabs);
+        if (count($tabs) < self::MIN_TABS) {
+            throw new InvalidArgumentException('Tabs need at least '.self::MIN_TABS.' tabs.');
+        }
+        $existing = [];
+        foreach ($node['children'] as $tab) {
+            $existing[$tab['id']] = $tab;
+        }
+        $children = [];
+        foreach ($tabs as $i => $entry) {
+            $title = trim((string) ($entry['title'] ?? '')) ?: 'Tab '.($i + 1);
+            $id = $entry['id'] ?? null;
+            if (is_string($id) && isset($existing[$id])) {
+                $tab = $existing[$id];
+                $tab['props']['title'] = $title;
+                unset($existing[$id]);
+            } else {
+                $tab = self::newTab($title);
+            }
+            $children[] = $tab;
+        }
+        $node['children'] = $children;
+
+        return $this->set($path, $node);
+    }
+
     public function remove(string $id): self
     {
         $path = $this->requirePath($id);
+        if ($this->get($path)['type'] === 'tab' && count($this->get(array_slice($path, 0, -2))['children']) <= self::MIN_TABS) {
+            throw new InvalidArgumentException('Tabs need at least '.self::MIN_TABS.' tabs.');
+        }
         $rows = $this->rows;
         $this->unsetAt($rows, $path);
 

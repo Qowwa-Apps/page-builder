@@ -11,16 +11,18 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use Livewire\Attributes\Computed;
 use Qowwa\PageBuilder\Content\Document;
+use Qowwa\PageBuilder\Contracts\PageBuilderModel;
 use Qowwa\PageBuilder\Editor\Draft;
 use Qowwa\PageBuilder\Editor\History;
 use Qowwa\PageBuilder\Filament\Resources\PageResource;
-use Qowwa\PageBuilder\Models\Page as PageModel;
 use Qowwa\PageBuilder\Rendering\Renderer;
 use Qowwa\PageBuilder\Rendering\RenderMode;
 use Qowwa\PageBuilder\Support\BlockRegistry;
+use Qowwa\PageBuilder\Support\Palette;
 use Qowwa\PageBuilder\Themes\ThemeResolver;
 
 /**
@@ -50,9 +52,9 @@ class EditContent extends Page
     {
         $this->record = $this->resolveRecord($record);
         $page = $this->page();
-        abort_unless(PageResource::canEdit($page), 403);
+        abort_unless(static::getResource()::canEdit($page), 403);
 
-        $this->tree = (Draft::get($this->userId(), $this->record->getKey()) ?? $page->content)->toArray();
+        $this->tree = (Draft::get($this->userId(), $this->record->getKey()) ?? $page->getPageBuilderContent())->toArray();
         $this->dirty = Draft::get($this->userId(), $this->record->getKey()) !== null;
         $this->syncHistoryFlags();
     }
@@ -68,9 +70,10 @@ class EditContent extends Page
         $this->canRedo = $this->history()->canRedo();
     }
 
-    protected function page(): PageModel
+    /** @return Model&PageBuilderModel */
+    protected function page(): Model
     {
-        /** @var PageModel $page */
+        /** @var Model&PageBuilderModel $page */
         $page = $this->record;
 
         return $page;
@@ -78,7 +81,7 @@ class EditContent extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return 'Edit content: '.$this->page()->title;
+        return 'Edit content: '.$this->page()->getPageBuilderTitle();
     }
 
     #[Computed]
@@ -113,7 +116,7 @@ class EditContent extends Page
         Draft::put($this->userId(), $this->record->getKey(), $next);
 
         $renderer = app(Renderer::class);
-        $theme = app(ThemeResolver::class)->resolve($this->page()->theme);
+        $theme = app(ThemeResolver::class)->resolve($this->page()->getPageBuilderTheme());
         if ($rowId !== null && $next->has($rowId)) {
             $html = $renderer->renderRow($next, $rowId, RenderMode::Canvas, $theme);
         } else {
@@ -164,9 +167,15 @@ class EditContent extends Page
     {
         $class = app(BlockRegistry::class)->resolve($type);
         abort_if($class === null, 422);
-        $block = Document::newBlock($type, $class::defaults(), $class::$version);
+        $block = Document::newBlock($type, $class::defaults(), $class::$version, $class::isContainer() ? $class::defaultChildren() : null);
         $doc = $this->document();
-        $this->apply($doc->insertBlock($columnId, $block, $index), $doc->rowIdOf($columnId));
+        try {
+            $this->apply($doc->insertBlock($columnId, $block, $index), $doc->rowIdOf($columnId));
+        } catch (InvalidArgumentException $e) {
+            Notification::make()->title($e->getMessage())->warning()->send();
+
+            return '';
+        }
 
         return $block['id'];
     }
@@ -183,12 +192,18 @@ class EditContent extends Page
 
     public function removeNode(string $id): void
     {
-        $this->apply($this->document()->remove($id));
+        try {
+            $this->apply($this->document()->remove($id));
+        } catch (InvalidArgumentException $e) {
+            Notification::make()->title($e->getMessage())->warning()->send();
+        }
     }
 
     public function save(): void
     {
-        $this->page()->update(['content' => Document::fromArray($this->tree)]);
+        $page = $this->page();
+        $page->setPageBuilderContent(Document::fromArray($this->tree));
+        $page->save();
         Draft::forget($this->userId(), $this->record->getKey());
         $this->history()->clear();
         $this->syncHistoryFlags();
@@ -200,7 +215,7 @@ class EditContent extends Page
     {
         Draft::forget($this->userId(), $this->record->getKey());
         $this->history()->clear();
-        $this->apply($this->page()->refresh()->content, record: false);
+        $this->apply($this->page()->refresh()->getPageBuilderContent(), record: false);
         $this->dirty = false;
     }
 
@@ -214,15 +229,23 @@ class EditContent extends Page
             ->modalHeading('Add a block')
             ->modalWidth('2xl')
             ->modalSubmitActionLabel('Add')
-            ->schema([
-                ToggleButtons::make('type')
-                    ->hiddenLabel()->required()->inline()
-                    ->options(collect($registry->grouped())->flatMap(fn ($blocks) => collect($blocks)->map(fn ($c) => $c::label()))->all())
-                    ->icons(collect($registry->all())->map(fn ($c) => $c::icon())->all()),
-            ])
+            ->schema(function (array $arguments) use ($registry): array {
+                // A tab holds ordinary blocks only: no tabs inside tabs.
+                $insideTab = ($this->document()->find($arguments['columnId'] ?? '')['type'] ?? null) === 'tab';
+                $blocks = collect($registry->all())->reject(fn ($c) => $insideTab && $c::isContainer());
+
+                return [
+                    ToggleButtons::make('type')
+                        ->hiddenLabel()->required()->inline()
+                        ->options(collect($registry->grouped())->flatMap(fn ($group) => collect($group)->only($blocks->keys()->all())->map(fn ($c) => $c::label()))->all())
+                        ->icons($blocks->map(fn ($c) => $c::icon())->all()),
+                ];
+            })
             ->action(function (array $data, array $arguments): void {
                 $id = $this->insertBlock($arguments['columnId'], $data['type'], $arguments['index'] ?? null);
-                $this->replaceMountedAction('settings', ['id' => $id]);
+                if ($id !== '') {
+                    $this->replaceMountedAction('settings', ['id' => $id]);
+                }
             });
     }
 
@@ -244,7 +267,7 @@ class EditContent extends Page
         if ($node === null) {
             return 'element';
         }
-        if (in_array($node['type'], ['row', 'column'], true)) {
+        if (in_array($node['type'], ['row', 'column', 'tab'], true)) {
             return $node['type'];
         }
         $class = app(BlockRegistry::class)->resolve($node['type']);
@@ -259,7 +282,14 @@ class EditContent extends Page
             ->modalSubmitActionLabel('Apply')
             ->modalWidth('lg')
             ->slideOver()
-            ->fillForm(fn (array $arguments) => $this->document()->find($arguments['id'])['props'] ?? [])
+            ->fillForm(function (array $arguments): array {
+                $class = app(BlockRegistry::class)->resolve($this->document()->find($arguments['id'])['type'] ?? '');
+                $node = $class
+                    ? $this->document()->upgradeBlock($arguments['id'], $class)->find($arguments['id'])
+                    : $this->document()->find($arguments['id']);
+
+                return $node === null ? [] : ($class ? $class::settingsState($node) : ($node['props'] ?? []));
+            })
             ->schema(function (array $arguments): array {
                 $node = $this->document()->find($arguments['id']);
                 if ($node === null) {
@@ -274,13 +304,19 @@ class EditContent extends Page
                     ];
                 }
 
+                Palette::use($this->page()->getPageBuilderTheme());
+
                 return ($class = app(BlockRegistry::class)->resolve($node['type']))
                     ? $class::settingsSchema()
                     : [];
             })
             ->action(function (array $data, array $arguments): void {
                 $doc = $this->document();
-                $this->apply($doc->updateProps($arguments['id'], $data), $doc->rowIdOf($arguments['id']));
+                $class = app(BlockRegistry::class)->resolve($doc->find($arguments['id'])['type'] ?? '');
+                $next = $class
+                    ? $class::applySettings($doc->upgradeBlock($arguments['id'], $class), $arguments['id'], $data)
+                    : $doc->updateProps($arguments['id'], $data);
+                $this->apply($next, $doc->rowIdOf($arguments['id']));
             });
     }
 }

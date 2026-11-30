@@ -16,6 +16,7 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Qowwa\PageBuilder\PageBuilderPlugin;
+use Workbench\App\Filament\Resources\ArticleResource;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -26,6 +27,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->colors(['primary' => Color::Indigo])
+            ->resources([ArticleResource::class])
             ->plugin(PageBuilderPlugin::make())
             ->middleware([
                 EncryptCookies::class,

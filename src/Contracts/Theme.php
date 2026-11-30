@@ -22,8 +22,17 @@ interface Theme
     /** Map of --pb-* custom property (without the dashes prefix) => CSS value. @return array<string, string> */
     public function tokens(): array;
 
-    /** Extra classes per element key, e.g. ['button.primary' => 'btn btn-primary']. Lets Bootstrap/Tailwind sites reuse their own component classes. @return array<string, string> */
+    /** Extra classes per element key, e.g. ['button.solid.primary' => 'btn btn-primary', 'button' => 'btn']. Lets Bootstrap/Tailwind sites reuse their own component classes. @return array<string, string> */
     public function classes(): array;
+
+    /**
+     * Named colours editors can pick (text, headings, buttons, accents), keyed by a plain word (e.g. "primary").
+     * `color` is used on the site and may be a `var(...)`; `on` is the text colour placed on top of it;
+     * `swatch` is a literal colour shown in the admin, where site CSS variables do not exist.
+     *
+     * @return array<string, array{label: string, color: string, on: string, swatch: string}>
+     */
+    public function palette(): array;
 
     public function bodyClass(): string;
 

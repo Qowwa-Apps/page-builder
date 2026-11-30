@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qowwa\PageBuilder\Support;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 final class Media
@@ -22,6 +23,36 @@ final class Media
         }
 
         return Storage::disk(config('page-builder.media.disk'))->url($src);
+    }
+
+    /**
+     * Real pixel size of an upload (a path on the media disk or a Livewire temporary upload; URLs are not fetched).
+     *
+     * @return array{w: int, h: int}|null
+     */
+    public static function dimensions(mixed $src): ?array
+    {
+        if (is_array($src)) {
+            $src = $src[array_key_first($src)] ?? null;
+        }
+        try {
+            if ($src instanceof UploadedFile) {
+                $info = @getimagesize($src->getRealPath());
+            } elseif (is_string($src) && $src !== '' && ! preg_match('~^(https?://|/)~i', $src)) {
+                $disk = Storage::disk(config('page-builder.media.disk'));
+                if (! $disk->exists($src)) {
+                    return null;
+                }
+                $local = config('filesystems.disks.'.config('page-builder.media.disk').'.driver') === 'local';
+                $info = $local
+                    ? @getimagesize($disk->path($src))
+                    : @getimagesizefromstring((string) $disk->get($src));
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return isset($info) && $info !== false && $info[0] > 0 ? ['w' => (int) $info[0], 'h' => (int) $info[1]] : null;
     }
 
     /** Only allow links editors can reasonably mean; anything else (javascript:, data:) becomes '#'. */

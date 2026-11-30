@@ -68,10 +68,11 @@ final class Renderer
         $byType = [];
         $walk = function (array $nodes) use (&$walk, &$byType) {
             foreach ($nodes as $node) {
+                if (($class = $this->registry->resolve($node['type'])) !== null) {
+                    $byType[$class][$node['id']] = $this->upgraded($class, $node);
+                }
                 if (isset($node['children'])) {
                     $walk($node['children']);
-                } elseif (($class = $this->registry->resolve($node['type'])) !== null) {
-                    $byType[$class][$node['id']] = $this->upgraded($class, $node);
                 }
             }
         };
@@ -85,6 +86,17 @@ final class Renderer
         return ['theme' => $theme, 'mode' => $mode, 'data' => $data];
     }
 
+    /** Editor hooks for a node: empty on the public page, data-pb-* attributes in the canvas. */
+    private function hooks(array $node, array $ctx): HtmlString
+    {
+        if ($ctx['mode'] !== RenderMode::Canvas) {
+            return new HtmlString('');
+        }
+        $label = ($class = $this->registry->resolve($node['type'])) ? $class::label() : ucfirst($node['type']);
+
+        return new HtmlString(' data-pb-id="'.e($node['id']).'" data-pb-type="'.e($node['type']).'" data-pb-label="'.e($label).'"');
+    }
+
     /** @return array<string, mixed> */
     private function upgraded(string $class, array $node): array
     {
@@ -95,15 +107,15 @@ final class Renderer
 
     private function node(array $node, array $ctx): string
     {
-        $label = ($class = $this->registry->resolve($node['type'])) ? $class::label() : ucfirst($node['type']);
-        $pb = new HtmlString($ctx['mode'] === RenderMode::Canvas
-            ? ' data-pb-id="'.e($node['id']).'" data-pb-type="'.e($node['type']).'" data-pb-label="'.e($label).'"'
-            : '');
+        $pb = $this->hooks($node, $ctx);
 
         if ($node['type'] === 'row' || $node['type'] === 'column') {
             $inner = implode('', array_map(fn ($c) => $this->node($c, $ctx), $node['children'] ?? []));
 
-            return trim(View::make("page-builder::nodes.{$node['type']}", [
+            /** @var view-string $view */
+            $view = $node['type'] === 'row' ? 'page-builder::nodes.row' : 'page-builder::nodes.column';
+
+            return trim(View::make($view, [
                 'props' => $node['props'], 'content' => new HtmlString($inner), 'pb' => $pb, 'node' => $node,
             ])->render());
         }
@@ -117,9 +129,23 @@ final class Renderer
 
         $theme = $ctx['theme'];
 
-        return trim(View::make($class::view(), [
+        // Container blocks (e.g. tabs) get their children pre-rendered, one panel per child node.
+        $panels = $class::isContainer()
+            ? array_map(fn (array $child) => [
+                'id' => $child['id'],
+                'title' => (string) ($child['props']['title'] ?? ''),
+                'html' => new HtmlString(implode('', array_map(fn ($c) => $this->node($c, $ctx), $child['children'] ?? []))),
+                'pb' => $this->hooks($child, $ctx),
+            ], $node['children'] ?? [])
+            : [];
+
+        /** @var view-string $blockView */
+        $blockView = $class::view();
+
+        return trim(View::make($blockView, [
             'props' => $this->upgraded($class, $node) + $class::defaults(),
             'data' => $ctx['data'][$node['id']] ?? [],
+            'panels' => $panels,
             'pb' => $pb,
             'node' => $node,
             'cls' => fn (string $key, string $own = ''): string => trim($own.' '.($theme->classes()[$key] ?? '')),

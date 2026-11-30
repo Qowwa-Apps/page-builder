@@ -8,13 +8,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Qowwa\PageBuilder\Content\Document;
 use Qowwa\PageBuilder\Content\HasPageBuilderContent;
+use Qowwa\PageBuilder\Contracts\PageBuilderModel;
 
 /**
  * @property Document $content
  * @property string $title
  * @property string|null $theme
  */
-class Page extends Model
+class Page extends Model implements PageBuilderModel
 {
     use HasPageBuilderContent;
 
@@ -24,12 +25,11 @@ class Page extends Model
 
     public function getTable(): string
     {
-        return config('page-builder.table');
+        return config('page-builder.table', 'pages');
     }
 
     public function scopePublished(Builder $query): Builder
     {
-        return $query->where('status', 'published')
-            ->where(fn ($q) => $q->whereNull('published_at')->orWhere('published_at', '<=', now()));
+        return $this->scopePageBuilderPublished($query);
     }
 }

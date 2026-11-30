@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qowwa\PageBuilder\Blocks;
 
 use Illuminate\Support\Str;
+use Qowwa\PageBuilder\Content\Document;
 
 /**
  * The public contract of a block. The package owns the markup and behaviour;
@@ -55,6 +56,42 @@ abstract class Block
     public static function upgrade(array $props, int $from): array
     {
         return $props;
+    }
+
+    /** True for blocks that hold other nodes (e.g. Tabs); they receive `$panels` in their view. */
+    public static function isContainer(): bool
+    {
+        return false;
+    }
+
+    /** Child nodes a freshly inserted container block starts with. @return list<array<string, mixed>> */
+    public static function defaultChildren(): array
+    {
+        return [];
+    }
+
+    /** What the settings form is filled with for an existing node. @param array<string, mixed> $node @return array<string, mixed> */
+    public static function settingsState(array $node): array
+    {
+        return $node['props'] ?? [];
+    }
+
+    /** Applies submitted settings to the document as ONE change (one undo step). @param array<string, mixed> $data */
+    public static function applySettings(Document $document, string $id, array $data): Document
+    {
+        return $document->updateProps($id, static::prepareSettings($data));
+    }
+
+    /**
+     * Last chance to adjust submitted settings before they are stored (e.g. measure an uploaded image).
+     * Must stay free of side effects other than reading.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function prepareSettings(array $data): array
+    {
+        return $data;
     }
 
     /**

@@ -27,6 +27,10 @@ use Qowwa\PageBuilder\PageBuilderPlugin;
 $panel->plugin(PageBuilderPlugin::make()->blocks([App\PageBlocks\Testimonial::class]));
 ```
 
+Already have a page model and resource? Use them instead: see "Already have a page model?" in [docs/installing-locally.md](docs/installing-locally.md) and [ADR-0007](docs/adr/0007-host-owned-page-model.md).
+
+The resource is served at `/admin/page-builder/pages`. Change it with `->slug()`, `->navigationLabel()`, `->navigationGroup()` and `->navigationSort()`.
+
 ## Make blocks look like your site
 
 Point the default theme at your site assets and (optionally) map a few tokens:

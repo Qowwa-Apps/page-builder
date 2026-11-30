@@ -6,9 +6,12 @@ namespace Qowwa\PageBuilder\Blocks;
 
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Qowwa\PageBuilder\Blocks\Concerns\HasThemeColor;
 
 final class Quote extends Block
 {
+    use HasThemeColor;
+
     public static function name(): string
     {
         return 'quote';
@@ -30,11 +33,12 @@ final class Quote extends Block
             Textarea::make('text')->label('Quote')->rows(3)->required(),
             TextInput::make('author')->label('Who said it'),
             TextInput::make('role')->label('Their role or company'),
+            self::colorField('Line colour'),
         ];
     }
 
     public static function defaults(): array
     {
-        return ['text' => 'This changed how we work.', 'author' => 'A happy customer', 'role' => ''];
+        return ['text' => 'This changed how we work.', 'author' => 'A happy customer', 'role' => '', 'color' => 'primary'];
     }
 }
