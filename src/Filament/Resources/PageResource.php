@@ -15,6 +15,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
+use Qowwa\PageBuilder\Filament\Actions\DuplicatePageAction;
 use Qowwa\PageBuilder\Filament\Resources\PageResource\Pages;
 use Qowwa\PageBuilder\PageBuilderPlugin;
 
@@ -79,7 +80,7 @@ class PageResource extends Resource
                 TextColumn::make('status')->badge(),
                 TextColumn::make('updated_at')->since()->sortable(),
             ])
-            ->recordActions([EditAction::make()])
+            ->recordActions([EditAction::make(), DuplicatePageAction::make()])
             ->defaultSort('updated_at', 'desc');
     }
 

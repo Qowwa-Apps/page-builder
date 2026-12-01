@@ -95,6 +95,9 @@ class Page extends Model implements PageBuilderModel
     public function pageBuilderContentColumn(): string { return 'builder_content'; }
 
     public function scopePageBuilderPublished(Builder $query): Builder { return $query->published(); }
+
+    // What a duplicated page looks like when it is not public (default: status = draft):
+    public function makePageBuilderDraft(): void { $this->is_published = false; }
 }
 ```
 
@@ -111,6 +114,7 @@ class EditPageContent extends \Qowwa\PageBuilder\Filament\Resources\PageResource
 
 // PageResource::getPages(): add  'content' => EditPageContent::route('/{record}/content')
 // EditPage::getHeaderActions(): add  \Qowwa\PageBuilder\Filament\Actions\EditContentAction::make()
+// and \Qowwa\PageBuilder\Filament\Actions\DuplicatePageAction::make() (header and/or table row action)
 ```
 
 Render it in your own page view with `app(Qowwa\PageBuilder\Rendering\Renderer::class)->render($page->getPageBuilderContent(), theme: ...)`. See ADR-0007.

@@ -12,6 +12,9 @@ The package shipped its own `Page` model and `page_builder_pages` table, plus a 
 - Controllers authorise through the model's own resource (`Filament::getModelResource()`), not the package's.
 - The package resource moved to the default slug `page-builder/pages` and takes `slug()`/`navigationLabel()`/`navigationGroup()`/`navigationSort()`, for hosts that use it next to their own `pages` resource.
 
+- **Duplicate** is a package action (`DuplicatePageAction`), not host code: the copy logic is the same everywhere. The host only says what "draft" means (`makePageBuilderDraft()`) and which pages may be copied. Node ids are copied as-is: they only need to be unique inside one document, and drafts/undo are keyed by page id.
+- Templates ("start from a pre-built page") are a later phase on top of the same copy logic.
+
 ## Consequences
 + An existing app adopts the builder one page at a time: add a `content` column, keep the old column until every page is moved.
 + No duplicate admin lists or tables.

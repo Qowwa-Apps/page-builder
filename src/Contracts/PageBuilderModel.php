@@ -19,4 +19,7 @@ interface PageBuilderModel
     public function getPageBuilderTitle(): string;
 
     public function getPageBuilderTheme(): ?string;
+
+    /** An unsaved draft copy of this page (title, slug and publish state already adjusted). */
+    public function replicateForPageBuilder(): static;
 }

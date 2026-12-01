@@ -24,3 +24,9 @@ Second trial finding: the host already had a `Page` model/table/resource, so the
 - Workbench: `Article` model (column `layout`, `is_live` flag) + `ArticleResource` + `EditArticleContent`; `tests/Feature/HostModelTest.php`.
 - `make analyse` now passes `--memory-limit=1G` (128M crashed once the project grew).
 - `make test` 52 passed, lint, analyse clean.
+
+## Duplicate page (2026-12-01)
+Editors should start from a finished page, not an empty one. Block duplicate already existed; page duplicate was missing.
+- `HasPageBuilderContent::replicateForPageBuilder()` (+ `makePageBuilderDraft()`, unique `-copy`, `-copy-2` slugs) and on the contract; `DuplicatePageAction` (confirm → save copy → open in editor); wired into the package resource's table and edit page.
+- Workbench `Article` overrides `makePageBuilderDraft()` (`is_live = false`). `tests/Feature/DuplicateTest.php`.
+- Templates are deliberately a later phase.

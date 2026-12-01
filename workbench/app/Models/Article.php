@@ -21,6 +21,11 @@ class Article extends Model implements PageBuilderModel
         return 'layout';
     }
 
+    public function makePageBuilderDraft(): void
+    {
+        $this->is_live = false;
+    }
+
     public function scopePageBuilderPublished(Builder $query): Builder
     {
         return $query->where('is_live', true);

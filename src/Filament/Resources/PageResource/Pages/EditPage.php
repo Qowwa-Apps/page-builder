@@ -7,6 +7,7 @@ namespace Qowwa\PageBuilder\Filament\Resources\PageResource\Pages;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Qowwa\PageBuilder\Filament\Actions\DuplicatePageAction;
 use Qowwa\PageBuilder\Filament\Resources\PageResource;
 
 class EditPage extends EditRecord
@@ -18,6 +19,7 @@ class EditPage extends EditRecord
         return [
             Action::make('editContent')->label('Edit content')->icon('heroicon-o-pencil-square')
                 ->url(fn () => PageResource::getUrl('content', ['record' => $this->record])),
+            DuplicatePageAction::make(),
             DeleteAction::make(),
         ];
     }

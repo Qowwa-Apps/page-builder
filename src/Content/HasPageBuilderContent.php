@@ -47,6 +47,55 @@ trait HasPageBuilderContent
     }
 
     /**
+     * An unsaved copy of this page for "Duplicate": same content, a new title and slug, not public.
+     * Override the pieces below (or this method) when the model's columns differ.
+     */
+    public function replicateForPageBuilder(): static
+    {
+        $copy = $this->replicate();
+        $attributes = $this->getAttributes();
+
+        if (array_key_exists('title', $attributes)) {
+            $copy->setAttribute('title', $this->getPageBuilderTitle().' (copy)');
+        }
+
+        if (array_key_exists('slug', $attributes)) {
+            $copy->setAttribute('slug', $this->uniquePageBuilderSlug((string) $attributes['slug']));
+        }
+
+        $copy->makePageBuilderDraft();
+
+        return $copy;
+    }
+
+    /** Take the copy out of public view. Default: `status = draft`, no publish date. */
+    public function makePageBuilderDraft(): void
+    {
+        $attributes = $this->getAttributes();
+
+        if (array_key_exists('status', $attributes)) {
+            $this->setAttribute('status', 'draft');
+        }
+
+        if (array_key_exists('published_at', $attributes)) {
+            $this->setAttribute('published_at', null);
+        }
+    }
+
+    /** `about` → `about-copy`, then `about-copy-2`, `about-copy-3`… until nothing uses it. */
+    protected function uniquePageBuilderSlug(string $slug): string
+    {
+        $base = $slug.'-copy';
+        $candidate = $base;
+
+        for ($n = 2; static::query()->where('slug', $candidate)->exists(); $n++) {
+            $candidate = $base.'-'.$n;
+        }
+
+        return $candidate;
+    }
+
+    /**
      * Pages visitors may see. Default: `status = published` and a `published_at` that is empty or past.
      * Override on a model that tracks publishing differently (e.g. an `is_published` flag).
      *

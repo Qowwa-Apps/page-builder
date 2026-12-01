@@ -37,6 +37,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Block settings open automatically after adding a block; settings title names the block.
 
 ### Added
+- Duplicate a page: `Filament\Actions\DuplicatePageAction` copies it as a draft (title "… (copy)", unique `-copy` slug) and opens the copy in the editor. Models control the copy through `replicateForPageBuilder()` / `makePageBuilderDraft()`. Included in the package resource's list and edit page.
 - Bring your own page model: `Contracts\PageBuilderModel` + `HasPageBuilderContent` (content column, title, theme and publish rule are overridable), `PageBuilderPlugin::resource(false)`, `Filament\Actions\EditContentAction`, and `EditContent` is subclassable for a host resource (ADR-0007). The package migration only runs for the package's own `Page` model.
 - Plugin options `slug()`, `navigationLabel()`, `navigationGroup()`, `navigationSort()` for the pages resource. The default slug is now `page-builder/pages`, so it no longer collides with a host app's own `pages` resource.
 - Undo/redo (toolbar + keyboard, also inside the canvas), 50 steps per page and user.
