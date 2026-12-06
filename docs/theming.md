@@ -1,31 +1,84 @@
 # Theming: blocks that look like your website
 
-The Filament admin theme is irrelevant to the page: the canvas is an iframe that loads only **your site's** assets. Blocks are styled in three cooperating ways, from least to most effort.
+The Filament admin theme is irrelevant to the page. The editor canvas is an iframe that loads only **your site's** assets, so what editors see is what visitors get.
 
-## 1. Free: inheritance
-Blocks emit native elements (`h1`–`h4`, `p`, `a`, `img`). All package CSS sits in `@layer page-builder`, which loses to any unlayered site CSS, and only structure is opinionated (grid, spacing). Typography and colour inherit. A site with decent base styles for headings and links already looks right.
+Blocks are styled in three cooperating ways, from least to most effort:
 
-## 2. Tokens (`--pb-*`)
-Remaining visual decisions read CSS custom properties with safe fallbacks:
+1. [Inheritance](#1-inheritance): free.
+2. [Tokens and the palette](#2-tokens): a few lines of config.
+3. [Your own component classes](#3-your-component-classes): map blocks to Bootstrap, DaisyUI or hand-written classes.
 
-| Token | Used for | Fallback |
-|---|---|---|
-| `--pb-primary`, `--pb-on-primary` | primary button | `CanvasText` / `Canvas` |
-| `--pb-secondary`, `--pb-on-secondary` | secondary button | `GrayText` / `Canvas` |
-| `--pb-font-heading`, `--pb-font-body` | headings, text blocks | `inherit` |
-| `--pb-heading-color`, `--pb-text-color` | colours | `inherit` |
-| `--pb-radius` | buttons, images | `.375rem` / `0` |
-| `--pb-gap-sm/md/lg`, `--pb-row-gap`, `--pb-block-gap` | spacing | rem scale |
-
-Set them from config (no CSS needed):
+## Point the theme at your site
 
 ```php
-'themes' => ['default' => ['tokens' => ['primary' => '#b4231a', 'font-heading' => 'Georgia, serif']]],
+// config/page-builder.php
+'themes' => [
+    'default' => [
+        'stylesheets' => ['/css/site.css'],       // any public CSS URLs
+        'scripts'     => [],                      // loaded deferred
+        'layout'      => 'layouts.page',          // your Blade layout
+        'tokens'      => ['primary' => '#b4231a', 'font-heading' => 'Georgia, serif'],
+        'palette'     => ['brand' => ['label' => 'Brand red', 'color' => '#b4231a']],
+        'classes'     => ['button.solid.primary' => 'btn btn-primary'],
+        'body_class'  => '',
+        'container_class' => 'container',
+    ],
+],
 ```
 
-or in your own CSS (`.pb-page { --pb-primary: var(--brand); }`). Tokens are declared on the page wrapper (`.pb-page`), not `:root`, so a token may reference a host variable that is only defined on your layout's wrapper, e.g. `'primary' => 'var(--brand)'`.
+With Vite, a config file cannot safely call `Vite::asset()` when the config is cached. Use a [theme class](#theme-classes-and-per-page-themes) instead.
 
-**Tailwind 4**: import the adapter after your `@theme`; it maps tokens to `--color-primary`, `--font-sans`, `--radius-md`, `--spacing`:
+## 1. Inheritance
+
+Blocks emit native elements (`h1` to `h4`, `p`, `a`, `img`). Package layout CSS sits in `@layer page-builder`, so any unlayered site CSS wins. Only structure (grid, spacing) is opinionated. Typography and colour inherit from your site, so a site with decent base styles for headings and links already looks right.
+
+Button rules are deliberately unlayered so that a global `a {}` rule does not override them.
+
+## 2. Tokens
+
+Keys in `tokens` become `--pb-*` properties on the page wrapper (`.pb-page`). A value may reference a variable of your own, such as `var(--brand)`.
+
+| Token | Used for | Default |
+|---|---|---|
+| `primary`, `on-primary` | primary colour and the text on it | `#1f2937`, `#fff` |
+| `secondary`, `on-secondary` | secondary colour and the text on it | `#6b7280`, `#fff` |
+| `font-heading`, `font-body` | heading and card title; text block | inherit |
+| `heading-color`, `text-color` | heading and text colour | inherit |
+| `radius` | buttons, images, cards, embeds | `.375rem` buttons, `.5rem` cards, `0` elsewhere |
+| `surface`, `border` | card background, divider line | transparent, current text colour |
+| `gap-sm`, `gap-md`, `gap-lg` | column spacing | `.5rem`, `1.5rem`, `3rem` |
+| `row-gap`, `block-gap` | space below rows and blocks | `1.5rem`, `1rem` |
+
+Characters `<>{};` are stripped from token values.
+
+> **Set colours in config.** Blocks with a Colour setting take their colour from the palette, which is built from the config tokens. Defining `--pb-primary` only in your CSS does not recolour them.
+
+### Palette: colours editors can pick
+
+Editors choose colours by name, never with a colour picker. Every coloured setting offers the theme's palette: Heading colour, the Text block's colour button, and the **Colour** of Button, Quote (line), List (check marks), Tabs (active tab) and Image carousel (arrows, dots).
+
+**Primary** and **Secondary** come from the `primary` and `secondary` tokens, with their text colour from `on-primary` and `on-secondary`. Add more under `palette`:
+
+| Entry key | Meaning |
+|---|---|
+| `label` | Name shown to editors |
+| `color` | Colour on the site, may be `var(...)` |
+| `on` | Text colour on top of it, for solid buttons and carousel arrows (default `#fff`) |
+| `swatch` | A literal colour shown in the admin, where your site's CSS variables do not exist. Set it when `color` is a `var(...)`. Defaults to `color` |
+
+```php
+'tokens'  => ['primary' => 'var(--brand)'],
+'palette' => [
+    'primary' => ['swatch' => '#168a00'],   // refines the built-in Primary entry
+    'muted'   => '#9ca3af',                 // shorthand: key => colour
+],
+```
+
+A page stores only the colour's name (`primary`), so changing the palette later recolours existing pages. Coloured blocks get a `pb-accent-{name}` class that sets `--pb-accent` and `--pb-on-accent`. Custom blocks can do the same, see [Writing your own blocks](custom-blocks.md).
+
+### Tailwind CSS 4
+
+An adapter maps fonts and radius to your Tailwind theme:
 
 ```css
 @import "tailwindcss";
@@ -33,64 +86,88 @@ or in your own CSS (`.pb-page { --pb-primary: var(--brand); }`). Tokens are decl
 @source "../../vendor/qowwa-apps/page-builder/resources/views";
 ```
 
-## Palette: colours editors can pick
-Every coloured setting offers the theme's named palette instead of a colour picker: Heading colour, the Text block's colour button, and the **Colour** of Button, Quote (line), List (check marks), Tabs (active tab) and Image carousel (arrows, dots). **Primary** and **Secondary** come from the `primary`/`secondary` tokens (their text colour from `on-primary`/`on-secondary`); add more by name:
+Import it after your `@theme`. It maps tokens to `--color-primary`, `--font-sans`, `--radius-md` and `--spacing`. Its colour and gap variables are currently overridden by the package defaults, so also set `'tokens' => ['primary' => 'var(--color-primary)']` (and any gaps you need) in the config.
+
+## 3. Your component classes
+
+`classes` maps an element key to classes you already have:
 
 ```php
-'themes' => ['default' => [
-    'tokens' => ['primary' => '#b4231a', 'secondary' => '#6b7280'],
-    'palette' => ['brand' => ['label' => 'Brand red', 'color' => '#b4231a'], 'muted' => '#9ca3af'],
-]],
+'classes' => [
+    'button.solid.primary'   => 'btn btn-primary',
+    'button.outline.primary' => 'btn btn-outline-primary',
+    'button.primary'         => 'btn btn-primary',   // used by the Card button
+    'button'                 => 'btn-lg',
+    'heading'                => 'display-6',
+],
 ```
 
-The page stores only the name (`primary`), and CSS maps it to `--pb-color-primary`, so changing the palette later recolours existing pages.
+Keys: `heading`, `text`, `quote`, `list`, `image`, `gallery`, `carousel`, `video`, `map`, `tabs`, `card`, `accordion`, `divider`, `button` and `button.{style}.{colour}`.
 
-Each entry has:
-- `color`: used on the site, may be a `var(...)` of your own CSS.
-- `on`: text colour on top of it, for solid buttons and carousel arrows. The default is `#fff`.
-- `swatch`: a literal colour shown in the admin, where your site's CSS variables don't exist. It defaults to `color`.
+Buttons have a **Colour** (from the palette) and a **Style** (`solid`, `subtle` or `outline`):
 
-When a token is a `var(...)`, give its palette entry a swatch:
-
-```php
-'tokens' => ['primary' => 'var(--brand)'],
-'palette' => ['primary' => ['swatch' => '#168a00']],   // refines the built-in Primary entry
-```
-
-Coloured blocks get a `pb-accent-{name}` class, which sets `--pb-accent` / `--pb-on-accent`. Custom blocks can do the same with the `Concerns\HasThemeColor` trait (`self::colorField()`) and `Palette::accentClass($props['color'])` in their view.
-
-## 3. Your own component classes
-Map an element key to the classes your site already has (Bootstrap, DaisyUI, hand-rolled):
-
-```php
-'classes' => ['button.solid.primary' => 'btn btn-primary', 'button.outline.primary' => 'btn btn-outline-primary', 'button' => 'btn-lg', 'heading' => 'display-6'],
-```
-
-Keys: `heading`, `text`, `quote`, `list`, `image`, `gallery`, `carousel`, `video`, `map`, `tabs`, `card`, `accordion`, `divider`, `button`, `button.{style}.{colour}`.
-
-Buttons have a **Colour** (palette) and a **Style** (`solid`, `subtle`, `outline`):
-- `button.{style}.{colour}` replaces the package button for that one combination.
-- Every combination you don't map uses the package button, coloured from the palette.
-- `button` is added to every button. Use it for shape and typography only, so the colour still comes from the palette.
-- The old keys `button.primary`, `button.secondary` and `button.outline` still work, as `button.solid.primary`, `button.solid.secondary` and `button.outline.primary`. Custom blocks get a `$cls('key', 'own classes')` helper in their view.
+- `button.{style}.{colour}` **replaces** the package button for that one combination.
+- Every combination you do not map uses the package button, coloured from the palette.
+- `button` is **added** to every button. Use it for shape and typography only, so colour still comes from the palette.
+- The older keys `button.primary`, `button.secondary` and `button.outline` still work, as `button.solid.primary`, `button.solid.secondary` and `button.outline.primary`.
+- For other blocks, the mapped classes are added to the block's own classes.
 
 ## Layout
-`layout` points at a Blade view that wraps every page, public and canvas. Use your site layout so header, footer, fonts and scripts match:
+
+`layout` points at a Blade view that wraps every page, public and in the editor. Use your site layout so header, footer, fonts and scripts match. It receives `$title`, `$content` and `$theme`:
 
 ```blade
-<html><head><title>{{ $title }}</title>
-@include('page-builder::partials.head', ['theme' => $theme])   {{-- site CSS, base CSS, tokens --}}
-</head><body class="{{ $theme->bodyClass() }}">
-  <x-site-header />{!! $content !!}<x-site-footer />
-</body></html>
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <title>{{ $title }}</title>
+    @include('page-builder::partials.head', ['theme' => $theme])
+</head>
+<body class="{{ $theme->bodyClass() }}">
+    <x-site-header />
+    {!! $content !!}
+    <x-site-footer />
+    @foreach ($theme->scripts() as $src)
+        <script src="{{ $src }}" defer></script>
+    @endforeach
+</body>
+</html>
 ```
 
-## Per-page themes and custom Theme classes
-A page's `theme` column selects an entry from `config('page-builder.themes')`; null uses `config('page-builder.theme')`. An entry can also be a class implementing `Contracts\Theme` when values must be computed (e.g. read from a settings table).
+The head partial loads your stylesheets, then the package CSS, your tokens and the small script behind tabs and carousels. The layout must have a closing `</body>`, because the editor overlay is injected before it.
+
+## Theme classes and per-page themes
+
+A page's `theme` selects an entry from `config('page-builder.themes')`. A page with no theme uses `config('page-builder.theme')`. Editors can choose a theme per page when more than one exists.
+
+An entry may be a class implementing `Qowwa\PageBuilder\Contracts\Theme`, for values that must be computed:
+
+```php
+use Illuminate\Support\Facades\Vite;
+use Qowwa\PageBuilder\Contracts\Theme;
+
+class SiteTheme implements Theme
+{
+    public function stylesheets(): array { return [Vite::asset('resources/css/app.css')]; }
+    public function scripts(): array { return []; }
+    public function layout(): string { return 'layouts.page'; }
+    public function tokens(): array { return ['primary' => 'var(--brand)']; }
+    public function classes(): array { return []; }
+    public function palette(): array
+    {
+        return ['primary' => ['label' => 'Primary', 'color' => 'var(--brand)', 'on' => '#fff', 'swatch' => '#168a00']];
+    }
+    public function bodyClass(): string { return ''; }
+    public function containerClass(): string { return 'container'; }
+}
+
+// config/page-builder.php
+'themes' => ['default' => App\PageBuilder\SiteTheme::class],
+```
+
+If you remove a theme from the config, every page that names it fails to render. Move those pages to another theme first.
 
 ## Escape hatches
-- A legacy `css_class` prop still renders if present in stored content, but editors are not offered it (ADR-0006).
-- `php artisan vendor:publish --tag=page-builder-views` to override a block's markup.
 
-## Rules for block authors
-Never hardcode colours/fonts in block CSS/views. Use a token with an inherit-style fallback, or a `$cls()` hook.
+- Publish the views with `php artisan vendor:publish --tag=page-builder-views` to override a block's markup. See [Upgrading](upgrading.md).
+- A legacy `css_class` setting still renders if it is present in stored content, but editors are not offered it.

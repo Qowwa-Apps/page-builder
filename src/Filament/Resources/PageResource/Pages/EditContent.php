@@ -29,7 +29,7 @@ use Qowwa\PageBuilder\Themes\ThemeResolver;
  * The visual editor: a toolbar + the live page in an iframe. The iframe (canvas) reports user
  * intent via postMessage; this page applies it to the Document and pushes fresh HTML back.
  * All tree changes go through Document's pure operations. Editors are non-technical: nothing
- * here may ask for CSS, ratios or code (ADR-0006).
+ * here may ask for CSS, ratios or code.
  */
 class EditContent extends Page
 {

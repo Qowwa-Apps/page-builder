@@ -1,75 +1,102 @@
 # Qowwa Page Builder for Filament
 
-A WordPress-style visual page builder for [Filament](https://filamentphp.com). Editors build pages out of **rows → columns → blocks** while looking at a **live render of the real page**: click to select, add blocks, open settings, add columns, drag to resize.
+A visual page builder for [Filament](https://filamentphp.com). Editors build pages from **rows, columns and blocks** while looking at a **live render of the real page**: click to select, add blocks, open settings, add columns and drag to resize.
 
-The headline feature: **blocks look like your website with zero changes.** The package owns the components (markup, settings, behaviour). Your site owns the appearance: blocks inherit it through your theme assets, design tokens and component classes, never from the Filament admin theme.
+**Blocks look like your website.** The package owns the components (markup, settings, behaviour). Your site owns the appearance: blocks inherit it from your stylesheets, design tokens and component classes, never from the Filament admin theme.
 
-> Status: **v0.1 foundation.** See [docs/roadmap.md](docs/roadmap.md).
+<!-- TODO screenshot: cover image, 16:9, at least 2560x1440, JPEG, the editor canvas cropped without sidebar and top bar -->
 
-- Filament `^4.0 | ^5.0`, PHP 8.2+, Laravel 11.28+/12
-- Works with Tailwind 4 sites and plain/custom CSS sites (Bootstrap-style class reuse included)
+## Features
 
-## Install
+- Live editor canvas that renders your real layout and CSS in an iframe
+- 12-column layout: rows, columns, drag-to-resize
+- 15 built-in blocks, including tabs (blocks inside blocks), image carousel, video and Google Map (no API key)
+- Undo and redo (50 steps), unsaved drafts, desktop / tablet / mobile preview
+- Duplicate a page as a draft
+- Themes: inheritance, CSS tokens, a named colour palette, your own component classes and layout
+- Custom blocks written with Filament form components and Blade
+- Works with the bundled page model or your own
+- Plain-language settings: editors never see CSS, HTML or ratios
+
+## Requirements
+
+| | |
+|---|---|
+| PHP | 8.2 or newer (Laravel 13 needs 8.3) |
+| Filament | 4 or 5, with at least one panel |
+| Laravel | 11.28+ or 12 |
+
+## Installation
 
 ```bash
 composer require qowwa-apps/page-builder
-php artisan vendor:publish --tag=page-builder-config   # optional
 php artisan migrate
+php artisan storage:link
 ```
-
-Not published yet? See [docs/installing-locally.md](docs/installing-locally.md) to link this repo into an existing (Sail) app.
 
 Register the plugin on a panel:
 
 ```php
 use Qowwa\PageBuilder\PageBuilderPlugin;
 
-$panel->plugin(PageBuilderPlugin::make()->blocks([App\PageBlocks\Testimonial::class]));
+public function panel(Panel $panel): Panel
+{
+    return $panel
+        // ...
+        ->plugin(PageBuilderPlugin::make());
+}
 ```
 
-Already have a page model and resource? Use them instead: see "Already have a page model?" in [docs/installing-locally.md](docs/installing-locally.md) and [ADR-0007](docs/adr/0007-host-owned-page-model.md).
+A **Pages** item appears in the panel. Create a page and you land in the visual editor. Published pages are served at `/pages/{slug}`.
 
-The resource is served at `/admin/page-builder/pages`. Change it with `->slug()`, `->navigationLabel()`, `->navigationGroup()` and `->navigationSort()`.
+Do not publish the migration: it runs from the package.
 
-## Make blocks look like your site
+## Make it look like your site
 
-Point the default theme at your site assets and (optionally) map a few tokens:
+Point the default theme at your stylesheet and layout in `config/page-builder.php` (publish it with `php artisan vendor:publish --tag=page-builder-config`):
 
 ```php
-// config/page-builder.php
 'themes' => [
     'default' => [
-        'stylesheets' => [Vite::asset('resources/css/app.css')],
-        'layout'      => 'layouts.site',                 // your own layout (header, footer, fonts)
-        'tokens'      => ['primary' => 'var(--color-brand-600)'],
-        'classes'     => ['button.primary' => 'btn btn-primary'],
+        'stylesheets' => ['/css/site.css'],
+        'layout'      => 'layouts.page',
+        'tokens'      => ['primary' => '#b4231a', 'font-heading' => 'Georgia, serif'],
     ],
 ],
 ```
 
-Tailwind 4 sites can instead import the adapter. Full guide: [docs/theming.md](docs/theming.md).
-
 ## Documentation
 
-| Doc | What it covers |
-|---|---|
-| [docs/architecture.md](docs/architecture.md) | Layers, content model, render pipeline, editor/canvas protocol |
-| [docs/theming.md](docs/theming.md) | How blocks inherit your site's look |
-| [docs/blocks.md](docs/blocks.md) | Writing and versioning custom blocks |
-| [docs/adr/](docs/adr) | Architecture decision records (the *why*) |
-| [docs/devlog/](docs/devlog) | Development history, one file per working session |
-| [docs/roadmap.md](docs/roadmap.md) | What is built and what is next |
+- [Getting started](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/getting-started.md)
+- [Using the editor](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/using-the-editor.md)
+- [Built-in blocks](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/blocks.md)
+- [Theming](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/theming.md)
+- [Writing your own blocks](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/custom-blocks.md)
+- [Configuration](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/configuration.md)
+- [Plugin reference](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/plugin.md)
+- [Using your own page model](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/host-model.md)
+- [Rendering and editing content in code](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/document-api.md)
+- [Authorization and security](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/authorization.md)
+- [Customising and upgrading](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/upgrading.md)
+- [Troubleshooting and known limitations](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/troubleshooting.md)
+- [Changelog](https://github.com/Qowwa-Apps/page-builder/blob/main/CHANGELOG.md)
 
-## Develop
+## Authorization
 
-No local PHP needed; everything runs in Docker.
+Editing follows your resource's policy. Without a policy, every user who can open the panel can edit and publish pages. See [Authorization and security](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/authorization.md).
+
+## Development
+
+Everything runs in Docker.
 
 ```bash
 make build && make install
-make test      # Pest: unit, feature (Livewire + HTTP), arch
-make serve     # Workbench app at http://localhost:8000/admin  (admin@example.com / password)
+make test      # Pest
 make lint      # Pint
 make analyse   # Larastan
+make serve     # demo app at http://localhost:8000/admin  (admin@example.com / password)
 ```
 
-The Workbench contains two sample sites (`editorial` = custom CSS + tokens, `bootstrapish` = reused component classes). Switch a page's *Theme* in its settings and the same blocks restyle themselves.
+## License
+
+MIT, as declared in `composer.json`.

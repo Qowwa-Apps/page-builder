@@ -106,7 +106,7 @@ abstract class Block
     }
 
     /**
-     * Schema shown to editors. Editors are non-technical (ADR-0006): no CSS classes or code here.
+     * Schema shown to editors. Editors are non-technical: no CSS classes or code here.
      * Developers style blocks through the theme (tokens, class maps) or publishable views.
      * A legacy `css_class` prop is still rendered if present in stored content.
      *
