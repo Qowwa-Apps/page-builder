@@ -25,8 +25,8 @@ final class Spacer extends Block
 
     public static function schema(): array
     {
-        return [ToggleButtons::make('size')->label('Height')->inline()->default('md')
-            ->options(['sm' => 'Small', 'md' => 'Medium', 'lg' => 'Large', 'xl' => 'Extra large'])];
+        return [ToggleButtons::make('size')->label(__('page-builder::blocks.spacer.height'))->inline()->default('md')
+            ->options(['sm' => __('page-builder::blocks.spacer.small'), 'md' => __('page-builder::blocks.spacer.medium'), 'lg' => __('page-builder::blocks.spacer.large'), 'xl' => __('page-builder::blocks.spacer.extra_large')])];
     }
 
     public static function defaults(): array

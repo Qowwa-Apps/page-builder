@@ -2,6 +2,8 @@
 
 use Filament\Facades\Filament;
 use Filament\Support\Colors\Color;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Qowwa\PageBuilder\Content\Document;
 use Qowwa\PageBuilder\Filament\Resources\PageResource\Pages\EditContent;
@@ -210,4 +212,28 @@ it('shows and saves an old button in its current shape', function () {
     expect($saved['v'])->toBe(2)
         ->and($saved['props'])->not->toHaveKey('variant')
         ->and($saved['props'])->toMatchArray(['style' => 'outline', 'color' => 'primary', 'label' => 'Go']);
+});
+
+it('re-checks edit permission on every editor request, not only on first load', function () {
+    $c = Livewire::test(EditContent::class, ['record' => $this->page->id]);
+
+    Gate::before(fn ($user, string $ability) => $ability === 'update' ? false : null);
+
+    $c->call('addRow')->assertForbidden();
+
+    expect(Document::fromArray($this->page->fresh()->getPageBuilderContent()->toArray())->isEmpty())->toBeTrue();
+});
+
+it('cannot be handed a different tree from the browser', function () {
+    Livewire::test(EditContent::class, ['record' => $this->page->id])
+        ->set('tree', ['nodes' => [['junk' => 1]]]);
+})->throws(CannotUpdateLockedPropertyException::class);
+
+it('ignores stale node ids instead of failing', function () {
+    $c = Livewire::test(EditContent::class, ['record' => $this->page->id])->call('addRow');
+    $before = $c->get('tree');
+
+    $c->call('moveNode', 'nope', 1)->call('duplicateNode', 'nope')->call('resizeColumn', 'nope', 6)->assertOk();
+
+    expect($c->get('tree'))->toBe($before);
 });

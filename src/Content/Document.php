@@ -42,7 +42,33 @@ final class Document implements Arrayable
     /** @param array<string, mixed>|null $data */
     public static function fromArray(?array $data): self
     {
-        return new self(array_values($data['nodes'] ?? []));
+        $nodes = $data['nodes'] ?? [];
+
+        return new self(is_array($nodes) ? self::cleanNodes($nodes) : []);
+    }
+
+    /**
+     * Keeps only well-formed nodes (array with a string id and type, array props, valid children), so stored
+     * or submitted junk can never reach the renderer.
+     *
+     * @param  array<mixed>  $nodes
+     * @return list<array<string, mixed>>
+     */
+    private static function cleanNodes(array $nodes): array
+    {
+        $clean = [];
+        foreach ($nodes as $node) {
+            if (! is_array($node) || ! is_string($node['id'] ?? null) || $node['id'] === '' || ! is_string($node['type'] ?? null)) {
+                continue;
+            }
+            $node['props'] = is_array($node['props'] ?? null) ? $node['props'] : [];
+            if (array_key_exists('children', $node)) {
+                $node['children'] = is_array($node['children']) ? self::cleanNodes($node['children']) : [];
+            }
+            $clean[] = $node;
+        }
+
+        return $clean;
     }
 
     public function toArray(): array
@@ -154,7 +180,7 @@ final class Document implements Arrayable
         $path = $this->requirePath($rowId, 'row');
         $row = $this->get($path);
         if (count($row['children']) >= self::GRID) {
-            throw new InvalidArgumentException('A row can hold at most '.self::GRID.' columns.');
+            throw new DocumentException('A row can hold at most '.self::GRID.' columns.', 'page-builder::editor.max_columns', ['max' => self::GRID]);
         }
         $row['children'][] = self::newColumn(1);
         $count = count($row['children']);
@@ -205,7 +231,7 @@ final class Document implements Arrayable
             throw new InvalidArgumentException("Node [{$columnId}] is not a column.");
         }
         if ($col['type'] === 'tab' && array_key_exists('children', $block)) {
-            throw new InvalidArgumentException('Tabs cannot be placed inside tabs.');
+            throw new DocumentException('Tabs cannot be placed inside tabs.', 'page-builder::editor.no_tabs_in_tabs');
         }
         $index = $index === null ? count($col['children']) : max(0, min($index, count($col['children'])));
         array_splice($col['children'], $index, 0, [$block]);
@@ -258,7 +284,7 @@ final class Document implements Arrayable
         }
         $tabs = array_values($tabs);
         if (count($tabs) < self::MIN_TABS) {
-            throw new InvalidArgumentException('Tabs need at least '.self::MIN_TABS.' tabs.');
+            throw new DocumentException('Tabs need at least '.self::MIN_TABS.' tabs.', 'page-builder::editor.min_tabs', ['min' => self::MIN_TABS]);
         }
         $existing = [];
         foreach ($node['children'] as $tab) {
@@ -286,7 +312,7 @@ final class Document implements Arrayable
     {
         $path = $this->requirePath($id);
         if ($this->get($path)['type'] === 'tab' && count($this->get(array_slice($path, 0, -2))['children']) <= self::MIN_TABS) {
-            throw new InvalidArgumentException('Tabs need at least '.self::MIN_TABS.' tabs.');
+            throw new DocumentException('Tabs need at least '.self::MIN_TABS.' tabs.', 'page-builder::editor.min_tabs', ['min' => self::MIN_TABS]);
         }
         $rows = $this->rows;
         $this->unsetAt($rows, $path);

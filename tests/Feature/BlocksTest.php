@@ -10,7 +10,9 @@ use Qowwa\PageBuilder\Rendering\Renderer;
 use Qowwa\PageBuilder\Rendering\RenderMode;
 use Qowwa\PageBuilder\Support\BlockRegistry;
 use Qowwa\PageBuilder\Support\Css;
+use Qowwa\PageBuilder\Support\Media;
 use Qowwa\PageBuilder\Support\Palette;
+use Qowwa\PageBuilder\Themes\ConfigTheme;
 use Qowwa\PageBuilder\Themes\ThemeResolver;
 
 function renderBlock(string $type, array $props = []): string
@@ -179,4 +181,31 @@ it('emits accent rules and on-colours for every palette colour', function () {
         ->toContain('.pb-page .pb-accent-brand{--pb-accent:var(--pb-color-brand);--pb-on-accent:var(--pb-on-color-brand)}')
         ->and($theme->palette()['primary'])->toBe(['label' => 'Primary', 'color' => 'var(--brand)', 'on' => '#000', 'swatch' => '#168a00'])
         ->and($theme->palette()['brand']['swatch'])->toBe('#b4231a');
+});
+
+it('treats www. addresses as web links', function () {
+    expect(Media::safeLink('www.example.com/a'))->toBe('https://www.example.com/a')
+        ->and(Media::safeLink('contact'))->toBe('#')
+        ->and(Media::safeLink('javascript:alert(1)'))->toBe('#');
+});
+
+it('maps the card button through the theme like the button block does', function () {
+    config(['page-builder.themes.default' => ['classes' => ['button.solid.primary' => 'btn btn-primary']]]);
+
+    $html = view('page-builder::blocks.card', [
+        'props' => ['title' => 'T', 'button_label' => 'Go', 'button_url' => '/x'],
+        'cls' => fn (string $key, string $own = '') => trim(($key === 'button.solid.primary' ? 'btn btn-primary' : '').' '.$own),
+        'pb' => '',
+    ])->render();
+
+    expect($html)->toContain('btn btn-primary')->not->toContain('pb-button--primary');
+});
+
+it('lets --pb-primary set in CSS reach the palette, and keeps the Tailwind adapter on the page wrapper', function () {
+    $css = Css::palette(new ConfigTheme([]));
+    $adapter = file_get_contents(__DIR__.'/../../resources/css/adapters/tailwind.css');
+
+    expect($css)->toContain('--pb-color-primary:var(--pb-primary, #1f2937)')
+        ->and(preg_match('/^:root\s*\{/m', $adapter))->toBe(0)
+        ->and($adapter)->toContain('.pb-page {');
 });

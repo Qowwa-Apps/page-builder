@@ -27,7 +27,7 @@ final class Text extends Block
 
     public static function schema(): array
     {
-        $editor = RichEditor::make('content')->label('Text')->required();
+        $editor = RichEditor::make('content')->label(__('page-builder::blocks.text.text'))->required();
         $buttons = ['bold', 'italic', 'underline', 'link', 'h2', 'h3', 'bulletList', 'orderedList', 'blockquote', 'undo', 'redo'];
 
         // Text colour needs a Filament release that ships it; older ones just don't offer the button.

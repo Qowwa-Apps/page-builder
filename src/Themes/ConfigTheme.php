@@ -41,8 +41,9 @@ final class ConfigTheme implements Theme
     {
         $tokens = $this->tokens();
         $entries = [
-            'primary' => ['label' => 'Primary', 'color' => $tokens['primary'] ?? '#1f2937', 'on' => $tokens['on-primary'] ?? '#fff'],
-            'secondary' => ['label' => 'Secondary', 'color' => $tokens['secondary'] ?? '#6b7280', 'on' => $tokens['on-secondary'] ?? '#fff'],
+            // Without a config token the colour defers to --pb-primary, so CSS (e.g. the Tailwind adapter) can set it.
+            'primary' => ['label' => __('page-builder::blocks.palette.primary'), 'color' => $tokens['primary'] ?? 'var(--pb-primary, #1f2937)', 'on' => $tokens['on-primary'] ?? 'var(--pb-on-primary, #fff)', 'swatch' => isset($tokens['primary']) ? null : '#1f2937'],
+            'secondary' => ['label' => __('page-builder::blocks.palette.secondary'), 'color' => $tokens['secondary'] ?? 'var(--pb-secondary, #6b7280)', 'on' => $tokens['on-secondary'] ?? 'var(--pb-on-secondary, #fff)', 'swatch' => isset($tokens['secondary']) ? null : '#6b7280'],
         ];
         // Config entries add colours, or refine primary/secondary (e.g. give a `var()` token a swatch for the admin).
         foreach ((array) ($this->config['palette'] ?? []) as $key => $entry) {

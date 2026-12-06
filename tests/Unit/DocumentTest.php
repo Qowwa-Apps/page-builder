@@ -147,3 +147,20 @@ it('duplicates a tabs block with fresh ids all the way down', function () {
 
     expect($ids)->toHaveCount(count(array_unique($ids)));
 });
+
+it('drops malformed nodes instead of storing them, so a tampered tree cannot break rendering', function () {
+    $d = Document::fromArray(['nodes' => [
+        ['junk' => 1],
+        'text',
+        ['id' => 'r1', 'type' => 'row', 'props' => 'oops', 'children' => [
+            ['id' => 'c1', 'type' => 'column', 'props' => ['span' => ['base' => 12]], 'children' => [['nope' => true], ['id' => 'b1', 'type' => 'heading', 'props' => ['text' => 'ok']]]],
+            ['id' => 5, 'type' => 'column'],
+        ]],
+    ]]);
+
+    expect($d->toArray()['nodes'])->toHaveCount(1)
+        ->and($d->rows[0]['props'])->toBe([])
+        ->and($d->rows[0]['children'])->toHaveCount(1)
+        ->and($d->rows[0]['children'][0]['children'])->toHaveCount(1)
+        ->and($d->has('b1'))->toBeTrue();
+});

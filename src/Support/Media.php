@@ -59,6 +59,9 @@ final class Media
     public static function safeLink(?string $url): string
     {
         $url = trim((string) $url);
+        if (preg_match('~^www\.~i', $url)) {
+            $url = 'https://'.$url; // editors often type the address without the scheme
+        }
 
         return preg_match('~^(https?://|/|#|mailto:|tel:)~i', $url) ? $url : '#';
     }

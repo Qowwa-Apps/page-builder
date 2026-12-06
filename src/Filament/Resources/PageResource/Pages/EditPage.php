@@ -17,7 +17,7 @@ class EditPage extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('editContent')->label('Edit content')->icon('heroicon-o-pencil-square')
+            Action::make('editContent')->label(__('page-builder::resource.edit_content'))->icon('heroicon-o-pencil-square')
                 ->url(fn () => PageResource::getUrl('content', ['record' => $this->record])),
             DuplicatePageAction::make(),
             DeleteAction::make(),

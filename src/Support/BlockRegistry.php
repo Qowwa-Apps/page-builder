@@ -12,7 +12,7 @@ final class BlockRegistry
     /** @var array<string, class-string<Block>> */
     private array $blocks = [];
 
-    /** @param  class-string<Block>|list<class-string<Block>>  $blocks */
+    /** @param  string|list<string>  $blocks  class names; anything that does not extend Block is rejected */
     public function register(string|array $blocks): self
     {
         foreach ((array) $blocks as $class) {

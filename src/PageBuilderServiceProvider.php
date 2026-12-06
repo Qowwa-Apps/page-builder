@@ -20,13 +20,14 @@ final class PageBuilderServiceProvider extends PackageServiceProvider
         $package->name(self::$name)
             ->hasConfigFile()
             ->hasViews()
-            ->hasRoute('web')
-            ->hasMigration('2026_11_26_000000_create_page_builder_pages_table');
+            ->hasTranslations()
+            ->hasRoute('web');
     }
 
     public function packageRegistered(): void
     {
-        $this->app->singleton(BlockRegistry::class);
+        // singletonIf: a panel may already have registered plugin blocks before this provider runs.
+        $this->app->singletonIf(BlockRegistry::class);
         $this->app->singleton(ThemeResolver::class);
         $this->app->singleton(Renderer::class);
     }

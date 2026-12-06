@@ -21,7 +21,7 @@ PageBuilderPlugin::make()
 | `navigationGroup(?string)` / `getNavigationGroup()` | none | Menu group |
 | `navigationSort(?int)` / `getNavigationSort()` | none | Menu order |
 | `resource(bool $register = true)` | `true` | `false` skips the bundled resource, for [your own page model](host-model.md). The editor route is still registered |
-| `blocks(array $classes)` | `[]` | Extra block classes. They reach the editor only, not public pages: register blocks in the [config](configuration.md) instead |
+| `blocks(array $classes)` | `[]` | Extra block classes, available in the editor and on public pages. You can also list blocks in the [config](configuration.md) |
 
 ## Service provider
 
@@ -32,7 +32,7 @@ PageBuilderPlugin::make()
 - loads the migration when `page-builder.model` is the bundled `Page`;
 - registers `config('page-builder.blocks')` at boot. A class that does not extend `Blocks\Block` throws `InvalidArgumentException`.
 
-Publish tags: `page-builder-config` and `page-builder-views`. Do not publish the migration (`page-builder-migrations`): it is loaded from the package.
+Publish tags: `page-builder-config`, `page-builder-views` and `page-builder-translations`. The migration is loaded from the package and is not publishable.
 
 ## Routes
 
@@ -55,7 +55,7 @@ The editor canvas response sends `X-Frame-Options: SAMEORIGIN` and `Cache-Contro
 | Class | Default name | Behaviour |
 |---|---|---|
 | `Filament\Actions\EditContentAction` | `editContent` | Links to the current resource's `content` page |
-| `Filament\Actions\DuplicatePageAction` | `duplicatePage` | Confirms, saves `replicateForPageBuilder()`, and redirects to the copy's `content` page. It does not check the `create` permission by itself: add `->authorize()` |
+| `Filament\Actions\DuplicatePageAction` | `duplicatePage` | Confirms, saves `replicateForPageBuilder()`, and redirects to the copy's `content` page. Hidden for users who cannot create pages (the resource's `canCreate()`) |
 
 Both need a resource that has a `content` page.
 

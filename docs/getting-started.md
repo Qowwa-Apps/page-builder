@@ -5,8 +5,8 @@
 | | |
 |---|---|
 | PHP | 8.2 or newer (Laravel 13 needs 8.3) |
-| Filament | 4 or 5, with at least one panel |
-| Laravel | 11.28+ or 12. Composer also allows 13, which the package's own tests do not yet cover |
+| Filament | 4.17.1+ or 5.12.1+, with at least one panel |
+| Laravel | 12 or 13 |
 | Cache | A persistent store (`database`, `redis`, `file`). Drafts and undo history live there; `array` loses them |
 | Storage | A disk with public URLs for uploads (default `public`) |
 
@@ -18,7 +18,7 @@ php artisan migrate
 php artisan storage:link
 ```
 
-The migration runs from the package and creates the `page_builder_pages` table. **Do not publish the migration**: it is loaded from the package, and a published copy makes `php artisan migrate` fail with "table already exists".
+The migration runs from the package and creates the `page_builder_pages` table. There is nothing to publish.
 
 ## Register the plugin
 

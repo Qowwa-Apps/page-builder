@@ -31,7 +31,7 @@ final class CanvasController
         $document = Draft::get($user->getAuthIdentifier(), $page->getKey()) ?? $page->getPageBuilderContent();
         $html = $renderer->page($document, $page->getPageBuilderTitle(), RenderMode::Canvas, $themes->resolve($page->getPageBuilderTheme()));
 
-        $script = '<script>window.__pbUi='.json_encode(self::uiColors(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES).';</script>'
+        $script = '<script>window.__pbUi='.json_encode(self::uiColors() + ['t' => trans('page-builder::canvas')], JSON_HEX_TAG | JSON_UNESCAPED_SLASHES).';</script>'
             .'<script>'.file_get_contents(__DIR__.'/../../../resources/js/canvas.js').'</script>';
         $html = str_contains($html, '</body>')
             ? preg_replace('~</body>~i', addcslashes($script, '\\$').'</body>', $html, 1)

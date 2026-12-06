@@ -25,18 +25,19 @@ class DuplicatePageAction extends Action
     {
         parent::setUp();
 
-        $this->label('Duplicate')
+        $this->label(__('page-builder::actions.duplicate_page_action.duplicate'))
             ->icon('heroicon-o-document-duplicate')
-            ->modalHeading('Duplicate this page?')
-            ->modalDescription('You get a copy to edit. It stays a draft until you publish it.')
-            ->modalSubmitActionLabel('Duplicate')
+            ->modalHeading(__('page-builder::actions.duplicate_page_action.duplicate_this_page'))
+            ->modalDescription(__('page-builder::actions.duplicate_page_action.you_get_a_copy_to'))
+            ->modalSubmitActionLabel(__('page-builder::actions.duplicate_page_action.duplicate'))
             ->requiresConfirmation()
+            ->authorize(fn ($livewire): bool => ! method_exists($livewire, 'getResource') || $livewire::getResource()::canCreate())
             ->action(function (Model $record, $livewire) {
                 /** @var Model&PageBuilderModel $record */
                 $copy = $record->replicateForPageBuilder();
                 $copy->save();
 
-                Notification::make()->title('Page duplicated')->body('This is the copy. It is not public yet.')->success()->send();
+                Notification::make()->title(__('page-builder::actions.duplicate_page_action.page_duplicated'))->body(__('page-builder::actions.duplicate_page_action.this_is_the_copy_it'))->success()->send();
 
                 return redirect($livewire::getResource()::getUrl('content', ['record' => $copy]));
             });

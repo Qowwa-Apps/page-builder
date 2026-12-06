@@ -6,8 +6,9 @@
 |---|---|
 | `php artisan vendor:publish --tag=page-builder-config` | `config/page-builder.php` |
 | `php artisan vendor:publish --tag=page-builder-views` | Views to `resources/views/vendor/page-builder` |
+| `php artisan vendor:publish --tag=page-builder-translations` | Language files to `lang/vendor/page-builder`, see [Translations](translations.md) |
 
-Do not publish the migration. It runs from the package.
+The migration runs from the package and cannot be published.
 
 **Published views no longer receive package fixes.** Override only what you need and delete the rest.
 

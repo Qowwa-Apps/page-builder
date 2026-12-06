@@ -84,7 +84,7 @@ The page key must be `content`. Make sure your resource's policy covers `update`
 
 ## 5. Add the actions
 
-Add `Qowwa\PageBuilder\Filament\Actions\EditContentAction::make()` and, if you want it, `DuplicatePageAction::make()` as header or table actions. Give the duplicate action `->authorize(...)` so it respects your `create` permission.
+Add `Qowwa\PageBuilder\Filament\Actions\EditContentAction::make()` and, if you want it, `DuplicatePageAction::make()` as header or table actions. The duplicate action is hidden for users who cannot create pages in your resource.
 
 ## Rendering on your own page
 

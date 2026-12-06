@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Qowwa\PageBuilder\Content\Document;
@@ -68,4 +69,14 @@ it('lets a host model decide what a draft is', function () {
         ->and($copy->is_live)->toBeFalse()
         ->and($article->fresh()->is_live)->toBeTrue()
         ->and($copy->getPageBuilderContent()->toArray())->toBe($article->getPageBuilderContent()->toArray());
+});
+
+it('does not duplicate a page for a user who may not create pages', function () {
+    $page = pageWithRow();
+
+    Gate::before(fn ($user, string $ability) => $ability === 'create' ? false : null);
+
+    Livewire::test(ListPages::class)->assertTableActionHidden('duplicatePage', $page);
+
+    expect(Page::count())->toBe(1);
 });

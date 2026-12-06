@@ -22,11 +22,6 @@ final class Map extends Block
         return 'map';
     }
 
-    public static function label(): string
-    {
-        return 'Google Map';
-    }
-
     public static function icon(): string
     {
         return 'heroicon-o-map-pin';
@@ -40,8 +35,8 @@ final class Map extends Block
     public static function schema(): array
     {
         return [
-            TextInput::make('input')->label('Google Maps link or coordinates')->required()
-                ->placeholder('https://maps.app.goo.gl/… or 30.0444, 31.2357')
+            TextInput::make('input')->label(__('page-builder::blocks.map.google_maps_link_or_coordinates'))->required()
+                ->placeholder(__('page-builder::blocks.map.https_maps_app_goo_gl'))
                 ->live(onBlur: true)
                 ->afterStateUpdated(function ($state, $set): void {
                     $found = MapLocation::resolve((string) $state);
@@ -53,26 +48,26 @@ final class Map extends Block
                 ->helperText(function ($get): string {
                     $input = trim((string) $get('input'));
                     if ($input === '') {
-                        return 'In Google Maps press Share, copy the link and paste it here. Or type the coordinates.';
+                        return __('page-builder::blocks.map.how_to_find_link');
                     }
                     $found = MapLocation::resolve($input);
                     if ($found === null) {
-                        return 'We could not find a place in that. Paste a Google Maps link or coordinates like 30.0444, 31.2357.';
+                        return __('page-builder::blocks.map.not_found');
                     }
-                    $where = $found['lat'] !== null ? round($found['lat'], 5).', '.round($found['lng'], 5) : 'searched on the map';
+                    $where = $found['lat'] !== null ? round($found['lat'], 5).', '.round($found['lng'], 5) : __('page-builder::blocks.map.searched_on_the_map');
 
-                    return 'Found: '.($found['place'] ? $found['place'].' · ' : '').$where;
+                    return __('page-builder::blocks.map.found', ['where' => ($found['place'] ? $found['place'].' · ' : '').$where]);
                 })
                 ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
                     if (MapLocation::resolve((string) $value) === null) {
-                        $fail('Paste a Google Maps link or coordinates like 30.0444, 31.2357.');
+                        $fail(__('page-builder::blocks.map.invalid'));
                     }
                 }),
             Hidden::make('lat'), Hidden::make('lng'), Hidden::make('place'), Hidden::make('query'),
-            ToggleButtons::make('zoom')->label('How close')->inline()->default('area')
-                ->options(['street' => 'Street', 'area' => 'Neighbourhood', 'city' => 'City']),
-            ToggleButtons::make('height')->label('Height')->inline()->default('medium')
-                ->options(['short' => 'Short', 'medium' => 'Medium', 'tall' => 'Tall']),
+            ToggleButtons::make('zoom')->label(__('page-builder::blocks.map.how_close'))->inline()->default('area')
+                ->options(['street' => __('page-builder::blocks.map.street'), 'area' => __('page-builder::blocks.map.neighbourhood'), 'city' => __('page-builder::blocks.map.city')]),
+            ToggleButtons::make('height')->label(__('page-builder::blocks.map.height'))->inline()->default('medium')
+                ->options(['short' => __('page-builder::blocks.map.short'), 'medium' => __('page-builder::blocks.map.medium'), 'tall' => __('page-builder::blocks.map.tall')]),
         ];
     }
 

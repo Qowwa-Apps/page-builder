@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'row' => 'Row',
+    'column' => 'Column',
+    'tab' => 'Tab',
+    'select_parent' => 'Select the :name around this',
+    'edit_settings' => 'Edit settings (or double-click)',
+    'column_button' => '+ Column',
+    'add_column_hint' => 'Add a column, then drag the grips to size it',
+    'block_button' => '+ Block',
+    'add_block_tab' => 'Add a block to this tab',
+    'add_block_column' => 'Add a block to this column',
+    'add_column_other' => 'Add another column to this row',
+    'add_block_below' => 'Add a block below this one',
+    'move_left' => 'Move left',
+    'move_up' => 'Move up',
+    'move_right' => 'Move right',
+    'move_down' => 'Move down',
+    'duplicate' => 'Duplicate',
+    'delete' => 'Delete',
+    'add_a_column' => 'Add a column',
+    'drag_to_resize' => 'Drag to resize',
+    'add_block_placeholder' => '+ Add block',
+    'add_row' => '+ Add row',
+    'add_row_end' => 'Add a row at the end',
+    'add_row_here' => 'Add a row here',
+];

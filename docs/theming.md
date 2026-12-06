@@ -51,7 +51,7 @@ Keys in `tokens` become `--pb-*` properties on the page wrapper (`.pb-page`). A 
 
 Characters `<>{};` are stripped from token values.
 
-> **Set colours in config.** Blocks with a Colour setting take their colour from the palette, which is built from the config tokens. Defining `--pb-primary` only in your CSS does not recolour them.
+> Colours come from the palette. Primary and Secondary use the `primary` and `secondary` tokens from the config when set, and otherwise your CSS `--pb-primary` and `--pb-secondary`, so either place works.
 
 ### Palette: colours editors can pick
 
@@ -86,7 +86,7 @@ An adapter maps fonts and radius to your Tailwind theme:
 @source "../../vendor/qowwa-apps/page-builder/resources/views";
 ```
 
-Import it after your `@theme`. It maps tokens to `--color-primary`, `--font-sans`, `--radius-md` and `--spacing`. Its colour and gap variables are currently overridden by the package defaults, so also set `'tokens' => ['primary' => 'var(--color-primary)']` (and any gaps you need) in the config.
+Import it after your `@theme`. It maps tokens to `--color-primary`, `--font-sans`, `--radius-md` and `--spacing`, and sets them on `.pb-page`. A `primary` token in the theme config takes precedence over the adapter.
 
 ## 3. Your component classes
 
@@ -96,7 +96,6 @@ Import it after your `@theme`. It maps tokens to `--color-primary`, `--font-sans
 'classes' => [
     'button.solid.primary'   => 'btn btn-primary',
     'button.outline.primary' => 'btn btn-outline-primary',
-    'button.primary'         => 'btn btn-primary',   // used by the Card button
     'button'                 => 'btn-lg',
     'heading'                => 'display-6',
 ],
@@ -110,6 +109,7 @@ Buttons have a **Colour** (from the palette) and a **Style** (`solid`, `subtle` 
 - Every combination you do not map uses the package button, coloured from the palette.
 - `button` is **added** to every button. Use it for shape and typography only, so colour still comes from the palette.
 - The older keys `button.primary`, `button.secondary` and `button.outline` still work, as `button.solid.primary`, `button.solid.secondary` and `button.outline.primary`.
+- The Card button uses the `button.solid.primary` mapping.
 - For other blocks, the mapped classes are added to the block's own classes.
 
 ## Layout

@@ -14,7 +14,9 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Qowwa\PageBuilder\Content\Document;
+use Qowwa\PageBuilder\Content\DocumentException;
 use Qowwa\PageBuilder\Contracts\PageBuilderModel;
 use Qowwa\PageBuilder\Editor\Draft;
 use Qowwa\PageBuilder\Editor\History;
@@ -39,7 +41,8 @@ class EditContent extends Page
 
     protected string $view = 'page-builder::editor.edit-content';
 
-    /** @var array<string, mixed> serialisable Document state */
+    /** @var array<string, mixed> serialisable Document state. Locked: the browser asks for changes, it never sets the tree. */
+    #[Locked]
     public array $tree = [];
 
     public bool $dirty = false;
@@ -57,6 +60,12 @@ class EditContent extends Page
         $this->tree = (Draft::get($this->userId(), $this->record->getKey()) ?? $page->getPageBuilderContent())->toArray();
         $this->dirty = Draft::get($this->userId(), $this->record->getKey()) !== null;
         $this->syncHistoryFlags();
+    }
+
+    /** Runs on every Livewire request: a permission revoked while the editor is open takes effect at once. */
+    public function hydrate(): void
+    {
+        abort_unless(static::getResource()::canEdit($this->page()), 403);
     }
 
     protected function history(): History
@@ -81,7 +90,7 @@ class EditContent extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return 'Edit content: '.$this->page()->getPageBuilderTitle();
+        return __('page-builder::editor.edit_content_title', ['title' => $this->page()->getPageBuilderTitle()]);
     }
 
     #[Computed]
@@ -152,15 +161,17 @@ class EditContent extends Page
         try {
             $this->apply($this->document()->addColumn($rowId), $rowId);
         } catch (InvalidArgumentException $e) {
-            Notification::make()->title($e->getMessage())->warning()->send();
+            Notification::make()->title($this->messageFor($e))->warning()->send();
         }
     }
 
     public function resizeColumn(string $id, int $span, string $bp = 'md'): void
     {
         abort_unless(in_array($bp, Document::BREAKPOINTS, true), 422);
-        $doc = $this->document();
-        $this->apply($doc->resizeColumn($id, $span, $bp), $doc->rowIdOf($id));
+        $this->tryApply(function () use ($id, $span, $bp): void {
+            $doc = $this->document();
+            $this->apply($doc->resizeColumn($id, $span, $bp), $doc->rowIdOf($id));
+        });
     }
 
     public function insertBlock(string $columnId, string $type, ?int $index = null): string
@@ -172,7 +183,7 @@ class EditContent extends Page
         try {
             $this->apply($doc->insertBlock($columnId, $block, $index), $doc->rowIdOf($columnId));
         } catch (InvalidArgumentException $e) {
-            Notification::make()->title($e->getMessage())->warning()->send();
+            Notification::make()->title($this->messageFor($e))->warning()->send();
 
             return '';
         }
@@ -182,12 +193,28 @@ class EditContent extends Page
 
     public function moveNode(string $id, int $dir): void
     {
-        $this->apply($this->document()->move($id, $dir));
+        $this->tryApply(fn () => $this->apply($this->document()->move($id, $dir)));
     }
 
     public function duplicateNode(string $id): void
     {
-        $this->apply($this->document()->duplicate($id));
+        $this->tryApply(fn () => $this->apply($this->document()->duplicate($id)));
+    }
+
+    /** Plain-language text for a refused operation: translated when the Document gave a key. */
+    protected function messageFor(InvalidArgumentException $e): string
+    {
+        return $e instanceof DocumentException ? __($e->translationKey, $e->replace) : $e->getMessage();
+    }
+
+    /** A request can name an item that was just removed (a second tab, an old click): say so plainly and carry on. */
+    protected function tryApply(\Closure $operation): void
+    {
+        try {
+            $operation();
+        } catch (InvalidArgumentException) {
+            Notification::make()->title(__('page-builder::editor.that_part_of_the_page'))->warning()->send();
+        }
     }
 
     public function removeNode(string $id): void
@@ -195,7 +222,7 @@ class EditContent extends Page
         try {
             $this->apply($this->document()->remove($id));
         } catch (InvalidArgumentException $e) {
-            Notification::make()->title($e->getMessage())->warning()->send();
+            Notification::make()->title($this->messageFor($e))->warning()->send();
         }
     }
 
@@ -208,7 +235,7 @@ class EditContent extends Page
         $this->history()->clear();
         $this->syncHistoryFlags();
         $this->dirty = false;
-        Notification::make()->title('Page saved')->success()->send();
+        Notification::make()->title(__('page-builder::editor.page_saved'))->success()->send();
     }
 
     public function discard(): void
@@ -226,9 +253,9 @@ class EditContent extends Page
         $registry = app(BlockRegistry::class);
 
         return Action::make('addBlock')
-            ->modalHeading('Add a block')
+            ->modalHeading(__('page-builder::editor.add_a_block'))
             ->modalWidth('2xl')
-            ->modalSubmitActionLabel('Add')
+            ->modalSubmitActionLabel(__('page-builder::editor.add'))
             ->schema(function (array $arguments) use ($registry): array {
                 // A tab holds ordinary blocks only: no tabs inside tabs.
                 $insideTab = ($this->document()->find($arguments['columnId'] ?? '')['type'] ?? null) === 'tab';
@@ -254,9 +281,9 @@ class EditContent extends Page
         return Action::make('delete')
             ->requiresConfirmation()
             ->color('danger')
-            ->modalHeading(fn (array $arguments) => 'Delete this '.$this->labelFor($arguments['id'] ?? '').'?')
-            ->modalDescription('You can bring it back with Undo.')
-            ->modalSubmitActionLabel('Delete')
+            ->modalHeading(fn (array $arguments) => __('page-builder::editor.delete_this', ['name' => $this->labelFor($arguments['id'] ?? '')]))
+            ->modalDescription(__('page-builder::editor.you_can_bring_it_back'))
+            ->modalSubmitActionLabel(__('page-builder::editor.delete'))
             ->action(fn (array $arguments) => $this->removeNode($arguments['id']));
     }
 
@@ -265,21 +292,21 @@ class EditContent extends Page
     {
         $node = $this->document()->find($id);
         if ($node === null) {
-            return 'element';
+            return __('page-builder::editor.node.element');
         }
         if (in_array($node['type'], ['row', 'column', 'tab'], true)) {
-            return $node['type'];
+            return __('page-builder::editor.node.'.$node['type']);
         }
         $class = app(BlockRegistry::class)->resolve($node['type']);
 
-        return $class ? strtolower($class::label()) : 'block';
+        return $class ? mb_strtolower($class::label()) : __('page-builder::editor.node.block');
     }
 
     public function settingsAction(): Action
     {
         return Action::make('settings')
-            ->modalHeading(fn (array $arguments) => ucfirst($this->labelFor($arguments['id'] ?? '')).' settings')
-            ->modalSubmitActionLabel('Apply')
+            ->modalHeading(fn (array $arguments) => __('page-builder::editor.settings_title', ['name' => mb_convert_case($this->labelFor($arguments['id'] ?? ''), MB_CASE_TITLE)]))
+            ->modalSubmitActionLabel(__('page-builder::editor.apply'))
             ->modalWidth('lg')
             ->slideOver()
             ->fillForm(function (array $arguments): array {
@@ -297,10 +324,10 @@ class EditContent extends Page
                 }
                 if ($node['type'] === 'row') {
                     return [
-                        ToggleButtons::make('gap')->label('Space between columns')->inline()->default('md')
-                            ->options(['none' => 'None', 'sm' => 'Small', 'md' => 'Medium', 'lg' => 'Large']),
-                        ToggleButtons::make('align')->label('Line up column content')->inline()->default('stretch')
-                            ->options(['stretch' => 'Fill height', 'start' => 'Top', 'center' => 'Middle', 'end' => 'Bottom']),
+                        ToggleButtons::make('gap')->label(__('page-builder::editor.space_between_columns'))->inline()->default('md')
+                            ->options(['none' => __('page-builder::editor.none'), 'sm' => __('page-builder::editor.small'), 'md' => __('page-builder::editor.medium'), 'lg' => __('page-builder::editor.large')]),
+                        ToggleButtons::make('align')->label(__('page-builder::editor.line_up_column_content'))->inline()->default('stretch')
+                            ->options(['stretch' => __('page-builder::editor.fill_height'), 'start' => __('page-builder::editor.top'), 'center' => __('page-builder::editor.middle'), 'end' => __('page-builder::editor.bottom')]),
                     ];
                 }
 

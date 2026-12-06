@@ -19,11 +19,6 @@ final class Carousel extends Block
         return 'carousel';
     }
 
-    public static function label(): string
-    {
-        return 'Image carousel';
-    }
-
     public static function icon(): string
     {
         return 'heroicon-o-photo';
@@ -38,15 +33,15 @@ final class Carousel extends Block
     {
         return [
             // One multi-file field: pick several pictures at once, drag to reorder.
-            FileUpload::make('images')->label('Pictures')->image()->multiple()->reorderable()->required()
+            FileUpload::make('images')->label(__('page-builder::blocks.carousel.pictures'))->image()->multiple()->reorderable()->required()
                 ->disk(config('page-builder.media.disk'))
                 ->directory(config('page-builder.media.directory'))
                 ->visibility('public')
-                ->helperText('Choose as many pictures as you like at once. Drag them to change the order.'),
-            Toggle::make('arrows')->label('Show arrows')->default(true),
-            Toggle::make('dots')->label('Show dots')->default(true),
-            self::colorField('Arrow and dot colour'),
-            Toggle::make('autoplay')->label('Move to the next picture on its own')->default(false),
+                ->helperText(__('page-builder::blocks.carousel.choose_as_many_pictures_as')),
+            Toggle::make('arrows')->label(__('page-builder::blocks.carousel.show_arrows'))->default(true),
+            Toggle::make('dots')->label(__('page-builder::blocks.carousel.show_dots'))->default(true),
+            self::colorField(__('page-builder::blocks.carousel.arrow_and_dot_colour')),
+            Toggle::make('autoplay')->label(__('page-builder::blocks.carousel.move_to_the_next_picture'))->default(false),
         ];
     }
 

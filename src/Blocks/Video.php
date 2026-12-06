@@ -31,11 +31,11 @@ final class Video extends Block
     public static function schema(): array
     {
         return [
-            TextInput::make('url')->label('Video link')->placeholder('https://www.youtube.com/watch?v=…')->required()
-                ->helperText('Works with YouTube, Vimeo, Dailymotion, Loom and Wistia links.')
+            TextInput::make('url')->label(__('page-builder::blocks.video.video_link'))->placeholder(__('page-builder::blocks.video.https_www_youtube_com_watch'))->required()
+                ->helperText(__('page-builder::blocks.video.works_with_youtube_vimeo_dailymotion'))
                 ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
                     if (self::embedUrl((string) $value) === null) {
-                        $fail('Paste a link to a YouTube, Vimeo, Dailymotion, Loom or Wistia video.');
+                        $fail(__('page-builder::blocks.video.paste_a_link'));
                     }
                 }),
             ...self::sizeFields(),

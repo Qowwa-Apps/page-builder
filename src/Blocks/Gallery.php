@@ -27,10 +27,10 @@ final class Gallery extends Block
     public static function schema(): array
     {
         return [
-            FileUpload::make('images')->label('Images')->image()->multiple()->reorderable()->required()
+            FileUpload::make('images')->label(__('page-builder::blocks.gallery.images'))->image()->multiple()->reorderable()->required()
                 ->disk(config('page-builder.media.disk'))->directory(config('page-builder.media.directory'))->visibility('public'),
             // String keys on purpose: numeric-looking keys turn into ints in PHP arrays.
-            ToggleButtons::make('columns')->label('Images per row')->inline()->default('c3')
+            ToggleButtons::make('columns')->label(__('page-builder::blocks.gallery.images_per_row'))->inline()->default('c3')
                 ->options(['c2' => '2', 'c3' => '3', 'c4' => '4']),
         ];
     }

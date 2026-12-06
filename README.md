@@ -17,14 +17,15 @@ A visual page builder for [Filament](https://filamentphp.com). Editors build pag
 - Custom blocks written with Filament form components and Blade
 - Works with the bundled page model or your own
 - Plain-language settings: editors never see CSS, HTML or ratios
+- Translatable: all editor text lives in publishable language files
 
 ## Requirements
 
 | | |
 |---|---|
 | PHP | 8.2 or newer (Laravel 13 needs 8.3) |
-| Filament | 4 or 5, with at least one panel |
-| Laravel | 11.28+ or 12 |
+| Filament | 4.17.1+ or 5.12.1+, with at least one panel |
+| Laravel | 12 or 13 |
 
 ## Installation
 
@@ -49,7 +50,7 @@ public function panel(Panel $panel): Panel
 
 A **Pages** item appears in the panel. Create a page and you land in the visual editor. Published pages are served at `/pages/{slug}`.
 
-Do not publish the migration: it runs from the package.
+The migration runs from the package; there is nothing to publish.
 
 ## Make it look like your site
 
@@ -77,6 +78,7 @@ Point the default theme at your stylesheet and layout in `config/page-builder.ph
 - [Using your own page model](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/host-model.md)
 - [Rendering and editing content in code](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/document-api.md)
 - [Authorization and security](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/authorization.md)
+- [Translations](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/translations.md)
 - [Customising and upgrading](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/upgrading.md)
 - [Troubleshooting and known limitations](https://github.com/Qowwa-Apps/page-builder/blob/main/docs/troubleshooting.md)
 - [Changelog](https://github.com/Qowwa-Apps/page-builder/blob/main/CHANGELOG.md)
@@ -99,4 +101,4 @@ make serve     # demo app at http://localhost:8000/admin  (admin@example.com / p
 
 ## License
 
-MIT, as declared in `composer.json`.
+MIT. See [LICENSE.md](https://github.com/Qowwa-Apps/page-builder/blob/main/LICENSE.md).

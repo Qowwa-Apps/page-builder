@@ -47,18 +47,18 @@ final class Tabs extends Block
     public static function schema(): array
     {
         return [
-            Repeater::make('tabs')->label('Tabs')
+            Repeater::make('tabs')->label(__('page-builder::blocks.tabs.tabs'))
                 ->schema([
                     Hidden::make('id'),
-                    TextInput::make('title')->label('Tab name')->required(),
+                    TextInput::make('title')->label(__('page-builder::blocks.tabs.tab_name'))->required(),
                 ])
                 ->itemLabel(fn (array $state) => $state['title'] ?? null)
-                ->addActionLabel('Add tab')->reorderable()->minItems(Document::MIN_TABS)
-                ->helperText('Add blocks to a tab by selecting it on the page.'),
-            ToggleButtons::make('align')->label('Tab bar position')->inline()->default('center')
-                ->options(['start' => 'Left', 'center' => 'Center', 'end' => 'Right'])
+                ->addActionLabel(__('page-builder::blocks.tabs.add_tab'))->reorderable()->minItems(Document::MIN_TABS)
+                ->helperText(__('page-builder::blocks.tabs.add_blocks_to_a_tab')),
+            ToggleButtons::make('align')->label(__('page-builder::blocks.tabs.tab_bar_position'))->inline()->default('center')
+                ->options(['start' => __('page-builder::blocks.tabs.left'), 'center' => __('page-builder::blocks.tabs.center'), 'end' => __('page-builder::blocks.tabs.right')])
                 ->icons(['start' => 'heroicon-m-bars-3-bottom-left', 'center' => 'heroicon-m-bars-3', 'end' => 'heroicon-m-bars-3-bottom-right']),
-            self::colorField('Active tab colour'),
+            self::colorField(__('page-builder::blocks.tabs.active_tab_colour')),
         ];
     }
 

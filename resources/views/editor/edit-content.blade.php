@@ -56,33 +56,33 @@
         class="pb-editor"
     >
         <div class="pb-toolbar">
-            <div class="pb-group" role="group" aria-label="Undo and redo">
-                <button type="button" wire:click="undo" @disabled(! $canUndo) title="Undo (Ctrl+Z)">
-                    @svg('heroicon-m-arrow-uturn-left') Undo
+            <div class="pb-group" role="group" aria-label="{{ __('page-builder::editor.undo_and_redo') }}">
+                <button type="button" wire:click="undo" @disabled(! $canUndo) title="{{ __('page-builder::editor.undo_hint') }}">
+                    @svg('heroicon-m-arrow-uturn-left') {{ __('page-builder::editor.undo') }}
                 </button>
-                <button type="button" wire:click="redo" @disabled(! $canRedo) title="Redo (Ctrl+Shift+Z)">
-                    @svg('heroicon-m-arrow-uturn-right') Redo
+                <button type="button" wire:click="redo" @disabled(! $canRedo) title="{{ __('page-builder::editor.redo_hint') }}">
+                    @svg('heroicon-m-arrow-uturn-right') {{ __('page-builder::editor.redo') }}
                 </button>
             </div>
 
-            <div class="pb-group" role="group" aria-label="Preview size">
-                @foreach (['desktop' => ['Desktop', 'heroicon-m-computer-desktop'], 'tablet' => ['Tablet', 'heroicon-m-device-tablet'], 'mobile' => ['Mobile', 'heroicon-m-device-phone-mobile']] as $key => [$label, $icon])
+            <div class="pb-group" role="group" aria-label="{{ __('page-builder::editor.preview_size') }}">
+                @foreach (['desktop' => [__('page-builder::editor.desktop'), 'heroicon-m-computer-desktop'], 'tablet' => [__('page-builder::editor.tablet'), 'heroicon-m-device-tablet'], 'mobile' => [__('page-builder::editor.mobile'), 'heroicon-m-device-phone-mobile']] as $key => [$label, $icon])
                     <button type="button" x-on:click="device = '{{ $key }}'" x-bind:aria-pressed="device === '{{ $key }}'">
                         @svg($icon) {{ $label }}
                     </button>
                 @endforeach
             </div>
 
-            <span class="pb-status">@if ($dirty) Unsaved changes @else All changes saved @endif</span>
+            <span class="pb-status">@if ($dirty) {{ __('page-builder::editor.unsaved_changes') }} @else {{ __('page-builder::editor.all_changes_saved') }} @endif</span>
 
             <div class="pb-actions">
-                <x-filament::button color="gray" wire:click="discard" :disabled="! $dirty">Discard changes</x-filament::button>
-                <x-filament::button wire:click="save" :disabled="! $dirty">Save page</x-filament::button>
+                <x-filament::button color="gray" wire:click="discard" :disabled="! $dirty">{{ __('page-builder::editor.discard_changes') }}</x-filament::button>
+                <x-filament::button wire:click="save" :disabled="! $dirty">{{ __('page-builder::editor.save_page') }}</x-filament::button>
             </div>
         </div>
 
         <div class="pb-stage" wire:ignore>
-            <iframe x-ref="frame" src="{{ $this->canvasUrl }}" title="Page canvas"
+            <iframe x-ref="frame" src="{{ $this->canvasUrl }}" title="{{ __('page-builder::editor.page_canvas') }}"
                 x-bind:style="{ width: device === 'desktop' ? '100%' : device === 'tablet' ? '820px' : '390px' }"
                 class="pb-frame"></iframe>
         </div>

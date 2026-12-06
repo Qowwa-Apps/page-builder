@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qowwa\PageBuilder\Blocks;
 
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Qowwa\PageBuilder\Content\Document;
 
@@ -22,9 +23,12 @@ abstract class Block
     /** Stable machine name stored in the document. */
     abstract public static function name(): string;
 
+    /** Name shown in the block picker. Translated through `blocks.labels.{name}` when that key exists. */
     public static function label(): string
     {
-        return Str::headline(static::name());
+        $key = 'page-builder::blocks.labels.'.static::name();
+
+        return Lang::has($key) ? __($key) : Str::headline(static::name());
     }
 
     public static function icon(): string

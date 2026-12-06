@@ -16,11 +16,6 @@ final class Accordion extends Block
         return 'accordion';
     }
 
-    public static function label(): string
-    {
-        return 'FAQ / Accordion';
-    }
-
     public static function icon(): string
     {
         return 'heroicon-o-queue-list';
@@ -34,22 +29,22 @@ final class Accordion extends Block
     public static function schema(): array
     {
         return [
-            Repeater::make('items')->label('Questions')
+            Repeater::make('items')->label(__('page-builder::blocks.accordion.questions'))
                 ->schema([
-                    TextInput::make('question')->label('Question')->required(),
-                    Textarea::make('answer')->label('Answer')->rows(3)->required(),
+                    TextInput::make('question')->label(__('page-builder::blocks.accordion.question'))->required(),
+                    Textarea::make('answer')->label(__('page-builder::blocks.accordion.answer'))->rows(3)->required(),
                 ])
                 ->itemLabel(fn (array $state) => $state['question'] ?? null)
-                ->addActionLabel('Add question')->reorderable()->collapsible()->minItems(1),
-            Toggle::make('first_open')->label('Show the first answer open'),
+                ->addActionLabel(__('page-builder::blocks.accordion.add_question'))->reorderable()->collapsible()->minItems(1),
+            Toggle::make('first_open')->label(__('page-builder::blocks.accordion.show_the_first_answer_open')),
         ];
     }
 
     public static function defaults(): array
     {
         return ['first_open' => true, 'items' => [
-            ['question' => 'How does it work?', 'answer' => 'Click a question to see its answer.'],
-            ['question' => 'Can I change this?', 'answer' => 'Yes, open the settings of this block.'],
+            ['question' => __('page-builder::blocks.accordion.default_question_1'), 'answer' => __('page-builder::blocks.accordion.default_answer_1')],
+            ['question' => __('page-builder::blocks.accordion.default_question_2'), 'answer' => __('page-builder::blocks.accordion.default_answer_2')],
         ]];
     }
 }

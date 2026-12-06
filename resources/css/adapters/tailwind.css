@@ -5,9 +5,9 @@
  *   @import "../../vendor/qowwa-apps/page-builder/resources/css/adapters/tailwind.css";
  *   @source "../../vendor/qowwa-apps/page-builder/resources/views";
  *
- * Override any token by redefining it in your @theme or :root.
+ * Override any token by redefining it on .pb-page, or in your theme's `tokens` config.
  */
-:root {
+.pb-page {
     --pb-primary: var(--color-primary, var(--color-blue-600));
     --pb-on-primary: var(--color-primary-foreground, #fff);
     --pb-secondary: var(--color-secondary, var(--color-gray-600));

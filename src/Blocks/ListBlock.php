@@ -20,11 +20,6 @@ final class ListBlock extends Block
         return 'list';
     }
 
-    public static function label(): string
-    {
-        return 'List';
-    }
-
     public static function icon(): string
     {
         return 'heroicon-o-list-bullet';
@@ -38,16 +33,16 @@ final class ListBlock extends Block
     public static function schema(): array
     {
         return [
-            ToggleButtons::make('style')->label('Style')->inline()->default('bullets')
-                ->options(['bullets' => 'Bullets', 'numbers' => 'Numbers', 'checks' => 'Check marks'])->live(),
-            self::colorField('Check mark colour')->visible(fn (Get $get): bool => $get('style') === 'checks'),
-            Repeater::make('items')->label('Items')->simple(TextInput::make('text')->required())
-                ->addActionLabel('Add item')->reorderable()->minItems(1),
+            ToggleButtons::make('style')->label(__('page-builder::blocks.list.style'))->inline()->default('bullets')
+                ->options(['bullets' => __('page-builder::blocks.list.bullets'), 'numbers' => __('page-builder::blocks.list.numbers'), 'checks' => __('page-builder::blocks.list.check_marks')])->live(),
+            self::colorField(__('page-builder::blocks.list.check_mark_colour'))->visible(fn (Get $get): bool => $get('style') === 'checks'),
+            Repeater::make('items')->label(__('page-builder::blocks.list.items'))->simple(TextInput::make('text')->required())
+                ->addActionLabel(__('page-builder::blocks.list.add_item'))->reorderable()->minItems(1),
         ];
     }
 
     public static function defaults(): array
     {
-        return ['style' => 'bullets', 'items' => ['First point', 'Second point', 'Third point'], 'color' => 'primary'];
+        return ['style' => 'bullets', 'items' => [__('page-builder::blocks.list.default_item_1'), __('page-builder::blocks.list.default_item_2'), __('page-builder::blocks.list.default_item_3')], 'color' => 'primary'];
     }
 }

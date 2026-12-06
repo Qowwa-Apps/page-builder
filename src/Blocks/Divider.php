@@ -26,10 +26,10 @@ final class Divider extends Block
     public static function schema(): array
     {
         return [
-            ToggleButtons::make('style')->label('Line')->inline()->default('solid')
-                ->options(['solid' => 'Solid', 'dashed' => 'Dashed', 'dotted' => 'Dotted']),
-            ToggleButtons::make('width')->label('Length')->inline()->default('full')
-                ->options(['short' => 'Short', 'full' => 'Full width']),
+            ToggleButtons::make('style')->label(__('page-builder::blocks.divider.line'))->inline()->default('solid')
+                ->options(['solid' => __('page-builder::blocks.divider.solid'), 'dashed' => __('page-builder::blocks.divider.dashed'), 'dotted' => __('page-builder::blocks.divider.dotted')]),
+            ToggleButtons::make('width')->label(__('page-builder::blocks.divider.length'))->inline()->default('full')
+                ->options(['short' => __('page-builder::blocks.divider.short'), 'full' => __('page-builder::blocks.divider.full_width')]),
         ];
     }
 

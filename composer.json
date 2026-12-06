@@ -3,20 +3,30 @@
     "description": "WordPress-style visual page builder for Filament: live canvas, rows, columns and blocks that inherit your site theme.",
     "type": "library",
     "license": "MIT",
-    "keywords": ["filament", "laravel", "page-builder", "cms"],
+    "keywords": [
+        "filament",
+        "laravel",
+        "page-builder",
+        "cms"
+    ],
+    "homepage": "https://github.com/Qowwa-Apps/page-builder",
+    "support": {
+        "issues": "https://github.com/Qowwa-Apps/page-builder/issues",
+        "source": "https://github.com/Qowwa-Apps/page-builder"
+    },
     "require": {
         "php": "^8.2",
-        "filament/filament": "^4.0|^5.0",
+        "filament/filament": "^4.17.1|^5.12.1",
         "spatie/laravel-package-tools": "^1.16",
-        "illuminate/contracts": "^11.28|^12.0|^13.0"
+        "illuminate/contracts": "^12.0|^13.0"
     },
     "require-dev": {
         "larastan/larastan": "^3.0",
         "laravel/pint": "^1.18",
-        "orchestra/testbench": "^9.0|^10.0",
-        "pestphp/pest": "^3.0",
-        "pestphp/pest-plugin-arch": "^3.0",
-        "pestphp/pest-plugin-laravel": "^3.0"
+        "orchestra/testbench": "^10.0|^11.0",
+        "pestphp/pest": "^3.0|^4.0",
+        "pestphp/pest-plugin-arch": "^3.0|^4.0",
+        "pestphp/pest-plugin-laravel": "^3.0|^4.0"
     },
     "autoload": {
         "psr-4": {
@@ -48,9 +58,9 @@
     },
     "extra": {
         "laravel": {
-            "providers": ["Qowwa\\PageBuilder\\PageBuilderServiceProvider"]
+            "providers": [
+                "Qowwa\\PageBuilder\\PageBuilderServiceProvider"
+            ]
         }
-    },
-    "minimum-stability": "dev",
-    "prefer-stable": true
+    }
 }

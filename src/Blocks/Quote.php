@@ -30,15 +30,15 @@ final class Quote extends Block
     public static function schema(): array
     {
         return [
-            Textarea::make('text')->label('Quote')->rows(3)->required(),
-            TextInput::make('author')->label('Who said it'),
-            TextInput::make('role')->label('Their role or company'),
-            self::colorField('Line colour'),
+            Textarea::make('text')->label(__('page-builder::blocks.quote.quote'))->rows(3)->required(),
+            TextInput::make('author')->label(__('page-builder::blocks.quote.who_said_it')),
+            TextInput::make('role')->label(__('page-builder::blocks.quote.their_role_or_company')),
+            self::colorField(__('page-builder::blocks.quote.line_colour')),
         ];
     }
 
     public static function defaults(): array
     {
-        return ['text' => 'This changed how we work.', 'author' => 'A happy customer', 'role' => '', 'color' => 'primary'];
+        return ['text' => __('page-builder::blocks.quote.default_text'), 'author' => __('page-builder::blocks.quote.default_author'), 'role' => '', 'color' => 'primary'];
     }
 }

@@ -14,6 +14,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Qowwa\PageBuilder\Filament\Actions\DuplicatePageAction;
 use Qowwa\PageBuilder\Filament\Resources\PageResource\Pages;
@@ -35,9 +36,19 @@ class PageResource extends Resource
         return self::plugin($panel)?->getSlug() ?? 'page-builder/pages';
     }
 
+    public static function getModelLabel(): string
+    {
+        return __('page-builder::resource.model_label');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('page-builder::resource.plural_model_label');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return self::plugin()?->getNavigationLabel() ?? 'Pages';
+        return self::plugin()?->getNavigationLabel() ?? __('page-builder::resource.pages');
     }
 
     public static function getNavigationGroup(): ?string
@@ -61,13 +72,13 @@ class PageResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('title')->required()->live(onBlur: true)
+            TextInput::make('title')->label(__('page-builder::resource.title'))->required()->live(onBlur: true)
                 ->afterStateUpdated(fn ($state, $set, $get) => $get('slug') ?: $set('slug', Str::slug((string) $state))),
-            TextInput::make('slug')->required()->unique(ignoreRecord: true)->alphaDash(),
-            Select::make('status')->options(['draft' => 'Draft', 'published' => 'Published'])->default('draft')->required(),
-            Select::make('theme')->options(fn () => collect(array_keys(config('page-builder.themes')))->mapWithKeys(fn ($k) => [$k => Str::headline($k)]))
-                ->placeholder('Default theme'),
-            DateTimePicker::make('published_at'),
+            TextInput::make('slug')->label(__('page-builder::resource.slug'))->required()->unique(ignoreRecord: true)->alphaDash(),
+            Select::make('status')->label(__('page-builder::resource.status'))->options(['draft' => __('page-builder::resource.draft'), 'published' => __('page-builder::resource.published')])->default('draft')->required(),
+            Select::make('theme')->label(__('page-builder::resource.theme'))->options(fn () => collect(array_keys(config('page-builder.themes')))->mapWithKeys(fn ($k) => [$k => Str::headline($k)]))
+                ->placeholder(__('page-builder::resource.default_theme')),
+            DateTimePicker::make('published_at')->label(__('page-builder::resource.published_at')),
         ]);
     }
 
@@ -75,10 +86,10 @@ class PageResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('title')->searchable()->sortable(),
-                TextColumn::make('slug')->prefix('/'),
-                TextColumn::make('status')->badge(),
-                TextColumn::make('updated_at')->since()->sortable(),
+                TextColumn::make('title')->label(__('page-builder::resource.title'))->searchable()->sortable(),
+                TextColumn::make('slug')->label(__('page-builder::resource.slug'))->prefix('/'),
+                TextColumn::make('status')->label(__('page-builder::resource.status'))->badge()->formatStateUsing(fn (?string $state): ?string => $state !== null && Lang::has('page-builder::resource.'.$state) ? __('page-builder::resource.'.$state) : $state),
+                TextColumn::make('updated_at')->label(__('page-builder::resource.updated_at'))->since()->sortable(),
             ])
             ->recordActions([EditAction::make(), DuplicatePageAction::make()])
             ->defaultSort('updated_at', 'desc');

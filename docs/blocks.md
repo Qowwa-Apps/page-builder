@@ -12,7 +12,7 @@
 | Media | Video (`video`) | YouTube, Vimeo, Dailymotion, Loom or Wistia link; size; position | `video` |
 | Components | Button (`button`) | text, link, colour, style (solid, subtle, outline), alignment, new tab | `button`, `button.{style}.{colour}` |
 | Components | Google Map (`map`) | Google Maps link or coordinates, zoom, height. No API key | `map` |
-| Components | Card (`card`) | image, title, text, optional button | `card` (its button reads `button.primary`) |
+| Components | Card (`card`) | image, title, text, optional button | `card` (its button uses the `button.solid.primary` mapping) |
 | Components | FAQ / Accordion (`accordion`) | questions and answers, first one open | `accordion` |
 | Layout | Spacer (`spacer`) | height | none |
 | Layout | Divider (`divider`) | solid, dashed or dotted; short or full | `divider` |
@@ -20,7 +20,7 @@
 
 ## Links
 
-Link fields accept addresses starting with `https://`, `http://`, `/`, `#`, `mailto:` or `tel:`. Anything else, including `www.example.com`, becomes `#`. Include the scheme.
+Link fields accept addresses starting with `https://`, `http://`, `/`, `#`, `mailto:` or `tel:`. `www.example.com` is turned into `https://www.example.com`. Anything else becomes `#`.
 
 ## Removing a block from the editor
 

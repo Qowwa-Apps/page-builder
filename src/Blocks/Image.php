@@ -31,7 +31,7 @@ final class Image extends Block
     public static function schema(): array
     {
         return [
-            FileUpload::make('src')->label('Image')
+            FileUpload::make('src')->label(__('page-builder::blocks.image.image'))
                 ->image()->imageEditor()
                 ->disk(config('page-builder.media.disk'))
                 ->directory(config('page-builder.media.directory'))
@@ -41,12 +41,12 @@ final class Image extends Block
                     $size = Media::dimensions($get('src'));
 
                     return $size === null ? null
-                        : "This picture is {$size['w']} × {$size['h']} pixels. It is never shown larger than that, so it stays sharp.";
+                        : __('page-builder::blocks.image.picture_size', ['w' => $size['w'], 'h' => $size['h']]);
                 })
                 ->required(),
             ...self::sizeFields(),
-            TextInput::make('alt')->label('Describe the image')->helperText('Read aloud to people who cannot see it.'),
-            TextInput::make('caption')->label('Caption (optional)'),
+            TextInput::make('alt')->label(__('page-builder::blocks.image.describe_the_image'))->helperText(__('page-builder::blocks.image.read_aloud_to_people_who')),
+            TextInput::make('caption')->label(__('page-builder::blocks.image.caption_optional')),
         ];
     }
 

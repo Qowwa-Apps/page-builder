@@ -22,7 +22,7 @@ class EditContentAction extends Action
     {
         parent::setUp();
 
-        $this->label('Edit with builder')
+        $this->label(__('page-builder::actions.edit_content_action.edit_with_builder'))
             ->icon('heroicon-o-pencil-square')
             ->url(fn (Model $record, $livewire): string => $livewire::getResource()::getUrl('content', ['record' => $record]));
     }

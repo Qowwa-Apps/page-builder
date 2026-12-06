@@ -30,6 +30,13 @@
     document.body.appendChild(host);
     var root = host.attachShadow({ mode: 'open' });
     // Editor UI colours follow the Filament panel's primary colour (injected by CanvasController as window.__pbUi).
+    // Interface text, injected by CanvasController from lang/{locale}/canvas.php. The English here is the fallback.
+    var T = (window.__pbUi && window.__pbUi.t) || {};
+    function t(key, fallback, vars) {
+        var s = T[key] || fallback;
+        if (vars) for (var k in vars) s = s.replace(':' + k, vars[k]);
+        return s;
+    }
     var ui = Object.assign({ base: '#6366f1', strong: '#4f46e5', hover: '#4338ca', soft: '#a5b4fc', tint: '#eef2ff' }, window.__pbUi || {});
     var uiVars = ['base', 'strong', 'hover', 'soft', 'tint'].map(function (k) {
         return '--ui-' + k + ':' + String(ui[k]).replace(/[;{}<>]/g, '');
@@ -100,7 +107,7 @@
     }
     function labelOf(el) {
         var k = typeOf(el);
-        return k === 'row' ? 'Row' : k === 'column' ? 'Column' : k === 'tab' ? 'Tab' : (el.getAttribute('data-pb-label') || el.getAttribute('data-pb-type'));
+        return k === 'row' ? t('row', 'Row') : k === 'column' ? t('column', 'Column') : k === 'tab' ? t('tab', 'Tab') : (el.getAttribute('data-pb-label') || el.getAttribute('data-pb-type'));
     }
     function siblingsOf(el) { return Array.prototype.filter.call(el.parentElement.children, function (c) { return c.hasAttribute('data-pb-id'); }); }
 
@@ -112,22 +119,22 @@
         label.textContent = labelOf(el);
         bar.appendChild(label);
         var parent = el.parentElement && el.parentElement.closest('[data-pb-id]');
-        if (parent) bar.appendChild(ibtn('parent', 'Select the ' + labelOf(parent).toLowerCase() + ' around this', function () { select(parent.getAttribute('data-pb-id')); }));
+        if (parent) bar.appendChild(ibtn('parent', t('select_parent', 'Select the :name around this', { name: labelOf(parent).toLowerCase() }), function () { select(parent.getAttribute('data-pb-id')); }));
         // A tab is edited through its tabs block (names, order, position).
         var settingsId = kind === 'tab' && parent ? parent.getAttribute('data-pb-id') : id;
-        if (kind !== 'column') bar.appendChild(ibtn('settings', 'Edit settings (or double-click)', function () { send('settings', { id: settingsId }); }));
-        if (kind === 'row') bar.appendChild(btn('+ Column', 'Add a column, then drag the grips to size it', function () { send('add-column', { rowId: id }); }));
-        if (kind === 'column' || kind === 'tab') bar.appendChild(btn('+ Block', kind === 'tab' ? 'Add a block to this tab' : 'Add a block to this column', function () { send('add-block', { columnId: id, index: null }); }));
-        if (kind === 'column' && parent) bar.appendChild(btn('+ Column', 'Add another column to this row', function () { send('add-column', { rowId: parent.getAttribute('data-pb-id') }); }));
-        if (kind === 'block') bar.appendChild(btn('+ Block', 'Add a block below this one', function () {
+        if (kind !== 'column') bar.appendChild(ibtn('settings', t('edit_settings', 'Edit settings (or double-click)'), function () { send('settings', { id: settingsId }); }));
+        if (kind === 'row') bar.appendChild(btn(t('column_button', '+ Column'), t('add_column_hint', 'Add a column, then drag the grips to size it'), function () { send('add-column', { rowId: id }); }));
+        if (kind === 'column' || kind === 'tab') bar.appendChild(btn(t('block_button', '+ Block'), kind === 'tab' ? t('add_block_tab', 'Add a block to this tab') : t('add_block_column', 'Add a block to this column'), function () { send('add-block', { columnId: id, index: null }); }));
+        if (kind === 'column' && parent) bar.appendChild(btn(t('column_button', '+ Column'), t('add_column_other', 'Add another column to this row'), function () { send('add-column', { rowId: parent.getAttribute('data-pb-id') }); }));
+        if (kind === 'block') bar.appendChild(btn(t('block_button', '+ Block'), t('add_block_below', 'Add a block below this one'), function () {
             var col = el.parentElement.closest('[data-pb-id]');
             send('add-block', { columnId: col.getAttribute('data-pb-id'), index: siblingsOf(el).indexOf(el) + 1 });
         }));
         var horizontal = kind === 'column' || kind === 'tab';
-        bar.appendChild(ibtn(horizontal ? 'left' : 'up', horizontal ? 'Move left' : 'Move up', function () { send('move', { id: id, dir: -1 }); }));
-        bar.appendChild(ibtn(horizontal ? 'right' : 'down', horizontal ? 'Move right' : 'Move down', function () { send('move', { id: id, dir: 1 }); }));
-        bar.appendChild(ibtn('copy', 'Duplicate', function () { send('duplicate', { id: id }); }));
-        bar.appendChild(ibtn('bin', 'Delete', function () { send('remove', { id: id }); }, 'danger'));
+        bar.appendChild(ibtn(horizontal ? 'left' : 'up', horizontal ? t('move_left', 'Move left') : t('move_up', 'Move up'), function () { send('move', { id: id, dir: -1 }); }));
+        bar.appendChild(ibtn(horizontal ? 'right' : 'down', horizontal ? t('move_right', 'Move right') : t('move_down', 'Move down'), function () { send('move', { id: id, dir: 1 }); }));
+        bar.appendChild(ibtn('copy', t('duplicate', 'Duplicate'), function () { send('duplicate', { id: id }); }));
+        bar.appendChild(ibtn('bin', t('delete', 'Delete'), function () { send('remove', { id: id }); }, 'danger'));
         layer.appendChild(bar);
         var top = r.y - bar.offsetHeight - 4;
         bar.style.left = Math.max(4, r.x) + 'px';
@@ -148,8 +155,8 @@
             var rr = rect(row), add = document.createElement('button');
             add.className = 'add-col';
             add.textContent = '+';
-            add.title = 'Add a column';
-            add.setAttribute('aria-label', 'Add a column');
+            add.title = t('add_a_column', 'Add a column');
+            add.setAttribute('aria-label', t('add_a_column', 'Add a column'));
             add.style.left = (rr.x + rr.w - 18) + 'px';
             add.style.top = (rr.y + rr.h / 2) + 'px';
             add.addEventListener('click', function (e) { e.stopPropagation(); send('add-column', { rowId: row.getAttribute('data-pb-id') }); });
@@ -158,7 +165,7 @@
                 var a = rect(l), b = rect(rgt), x = (a.x + a.w + b.x) / 2;
                 var h = document.createElement('div');
                 h.className = 'handle';
-                h.title = 'Drag to resize';
+                h.title = t('drag_to_resize', 'Drag to resize');
                 h.appendChild(document.createElement('i'));
                 h.style.cssText = 'left:' + x + 'px;top:' + a.y + 'px;height:' + Math.max(a.h, b.h) + 'px';
                 h.addEventListener('pointerdown', function (e) { startResize(e, row, l, rgt, h); });
@@ -236,7 +243,7 @@
             // Only the button adds a block; the rest of the empty column stays clickable to select it.
             var p = document.createElement('button');
             p.className = 'ph';
-            p.textContent = '+ Add block';
+            p.textContent = t('add_block_placeholder', '+ Add block');
             p.style.left = (r.x + r.w / 2) + 'px';
             p.style.top = (r.y + r.h / 2) + 'px';
             p.addEventListener('click', function (e) { e.stopPropagation(); send('add-block', { columnId: col.getAttribute('data-pb-id'), index: null }); });
@@ -251,8 +258,8 @@
         function place(y, index, ghost) {
             var b = document.createElement('button');
             b.className = 'add-row' + (ghost ? ' ghost' : '');
-            b.textContent = '+ Add row';
-            b.title = index === null ? 'Add a row at the end' : 'Add a row here';
+            b.textContent = t('add_row', '+ Add row');
+            b.title = index === null ? t('add_row_end', 'Add a row at the end') : t('add_row_here', 'Add a row here');
             b.addEventListener('click', function (e) { e.stopPropagation(); send('add-row', { index: index }); });
             b.style.left = (r.x + r.w / 2) + 'px';
             b.style.top = y + 'px';

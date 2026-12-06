@@ -13,10 +13,10 @@ trait HasMediaSize
     protected static function sizeFields(): array
     {
         return [
-            ToggleButtons::make('size')->label('Size')->inline()->default('full')
-                ->options(['small' => 'Small', 'medium' => 'Medium', 'large' => 'Large', 'full' => 'Full width']),
-            ToggleButtons::make('align')->label('Position')->inline()->default('center')
-                ->options(['start' => 'Left', 'center' => 'Center', 'end' => 'Right'])
+            ToggleButtons::make('size')->label(__('page-builder::blocks.shared.size'))->inline()->default('full')
+                ->options(['small' => __('page-builder::blocks.shared.small'), 'medium' => __('page-builder::blocks.shared.medium'), 'large' => __('page-builder::blocks.shared.large'), 'full' => __('page-builder::blocks.shared.full_width')]),
+            ToggleButtons::make('align')->label(__('page-builder::blocks.shared.position'))->inline()->default('center')
+                ->options(['start' => __('page-builder::blocks.shared.left'), 'center' => __('page-builder::blocks.shared.center'), 'end' => __('page-builder::blocks.shared.right')])
                 ->icons(['start' => 'heroicon-m-bars-3-bottom-left', 'center' => 'heroicon-m-bars-3', 'end' => 'heroicon-m-bars-3-bottom-right']),
         ];
     }

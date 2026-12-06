@@ -9,19 +9,12 @@
 | "Page builder theme [x] is not defined" | A page names a theme that was removed from the config |
 | `/admin/pages` is not the builder | The default path is `/admin/page-builder/pages` |
 | Resize grips are missing | The preview is narrower than 768px, where columns stack |
-| `php artisan migrate` fails with "table already exists" | The migration was published. Delete the published copy |
 
 ## Known limitations
 
 | Limitation | What to do |
 |---|---|
-| Blocks registered only with `->blocks()` do not appear on public pages | Register them in `config('page-builder.blocks')` |
-| **Duplicate** does not check the `create` permission | Remove the action in your own resource, or give it `->authorize()` |
-| An open editor keeps working after the user's edit permission is removed | End the user's session |
-| Editor requests are trusted: a manipulated request can save invalid content and break that page | Give edit access only to trusted users |
 | Multi-tenant panels are not supported | Do not use the plugin on a tenant panel |
-| Links like `www.example.com` become `#` | Include `https://` |
-| The Card button ignores `button.solid.primary` | Also map `button.primary` |
-| Colours and gaps set only in CSS, including by the Tailwind adapter, are partly ignored | Set them in `tokens` in the config |
-| The interface is in English only | Override the published views. Form labels cannot be translated yet |
+| Link fields need a full address. `www.example.com` works, but a bare word such as `contact` becomes `#` | Use `https://...` or a path starting with `/` |
+| Only English is included | Add your language, see [Translations](translations.md) |
 | Gallery, carousel and card images have empty alt text | Use the Image block where a description matters |

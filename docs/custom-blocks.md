@@ -71,7 +71,7 @@ final class Testimonial extends Block
 
 A published config replaces the default list, so keep the built-ins you want. A block with the same `name()` as a built-in replaces it.
 
-`PageBuilderPlugin::make()->blocks([...])` also registers blocks, but at the moment they reach the editor only and not public pages. Use the config.
+You can also register blocks on the plugin with `PageBuilderPlugin::make()->blocks([...])`.
 
 ## View variables
 

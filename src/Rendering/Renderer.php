@@ -123,7 +123,7 @@ final class Renderer
         $class = $this->registry->resolve($node['type']);
         if ($class === null) {
             return $ctx['mode'] === RenderMode::Canvas
-                ? '<div class="pb-unknown"'.$pb.'>Unknown block “'.e($node['type']).'”</div>'
+                ? '<div class="pb-unknown"'.$pb.'>'.e(__('page-builder::editor.unknown_block', ['type' => $node['type']])).'</div>'
                 : '<!-- unknown page-builder block -->';
         }
 

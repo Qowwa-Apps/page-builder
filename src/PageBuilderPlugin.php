@@ -18,7 +18,7 @@ final class PageBuilderPlugin implements Plugin
 
     private string $slug = 'page-builder/pages';
 
-    private string $navigationLabel = 'Pages';
+    private ?string $navigationLabel = null;
 
     private ?string $navigationGroup = null;
 
@@ -74,7 +74,7 @@ final class PageBuilderPlugin implements Plugin
 
     public function getNavigationLabel(): string
     {
-        return $this->navigationLabel;
+        return $this->navigationLabel ?? __('page-builder::resource.pages');
     }
 
     public function navigationGroup(?string $group): static
@@ -120,10 +120,13 @@ final class PageBuilderPlugin implements Plugin
 
         $panel
             ->authenticatedRoutes(fn () => Route::get('page-builder/canvas/{record}', CanvasController::class)->name('page-builder.canvas'));
+
+        // Not in boot(): Filament boots a panel only for panel requests, and public pages must render these blocks too.
+        app(BlockRegistry::class)->register($this->blocks);
     }
 
     public function boot(Panel $panel): void
     {
-        app(BlockRegistry::class)->register($this->blocks);
+        // Nothing to boot. Blocks are registered in register() so that public pages see them.
     }
 }
