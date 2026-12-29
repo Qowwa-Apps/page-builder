@@ -23,7 +23,7 @@ A visual page builder for [Filament](https://filamentphp.com). Editors build pag
 
 | | |
 |---|---|
-| PHP | 8.2 or newer (Laravel 13 needs 8.3) |
+| PHP | 8.3 or newer |
 | Filament | 4.17.1+ or 5.12.1+, with at least one panel |
 | Laravel | 12 or 13 |
 

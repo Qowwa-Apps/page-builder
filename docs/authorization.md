@@ -33,4 +33,4 @@ The editor canvas is served inside the panel's authentication middleware and als
 
 ## Reporting a vulnerability
 
-Please report security problems privately to the maintainers and not in a public issue.
+Please do not open a public issue. Report security problems privately through [Report a vulnerability](https://github.com/Qowwa-Apps/page-builder/security/advisories/new) on GitHub. See the [security policy](https://github.com/Qowwa-Apps/page-builder/blob/main/.github/SECURITY.md).

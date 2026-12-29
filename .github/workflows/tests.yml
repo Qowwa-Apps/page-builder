@@ -1,6 +1,16 @@
 name: tests
 on: [push, pull_request]
 jobs:
+  # Code style does not depend on the installed versions, so it runs once, with the current Pint.
+  lint:
+    runs-on: ubuntu-latest
+    name: Code style
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with: { php-version: '8.3', extensions: intl, coverage: none }
+      - run: composer update --prefer-stable --no-interaction
+      - run: vendor/bin/pint --test
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -8,21 +18,21 @@ jobs:
       matrix:
         include:
           # Laravel 12 (Testbench 10, Pest 3)
-          - { php: '8.2', laravel: '^12.0', testbench: '^10.0', pest: '^3.0', filament: '^4.17.1', flags: '' }
-          - { php: '8.2', laravel: '^12.0', testbench: '^10.0', pest: '^3.0', filament: '^5.12.1', flags: '' }
+          - { php: '8.3', laravel: '^12.0', testbench: '^10.0', pest: '^3.0', filament: '^4.17.1', flags: '' }
+          - { php: '8.3', laravel: '^12.0', testbench: '^10.0', pest: '^3.0', filament: '^5.12.1', flags: '' }
           - { php: '8.5', laravel: '^12.0', testbench: '^10.0', pest: '^3.0', filament: '^4.17.1', flags: '' }
           - { php: '8.5', laravel: '^12.0', testbench: '^10.0', pest: '^3.0', filament: '^5.12.1', flags: '' }
-          # Laravel 13 (Testbench 11, Pest 4) needs PHP 8.3+
+          # Laravel 13 (Testbench 11, Pest 4)
           - { php: '8.3', laravel: '^13.0', testbench: '^11.0', pest: '^4.0', filament: '^4.17.1', flags: '' }
           - { php: '8.3', laravel: '^13.0', testbench: '^11.0', pest: '^4.0', filament: '^5.12.1', flags: '' }
           - { php: '8.5', laravel: '^13.0', testbench: '^11.0', pest: '^4.0', filament: '^4.17.1', flags: '' }
           - { php: '8.5', laravel: '^13.0', testbench: '^11.0', pest: '^4.0', filament: '^5.12.1', flags: '' }
           # Lowest dependency versions the package allows
-          - { php: '8.2', laravel: '^12.0', testbench: '^10.0', pest: '^3.0', filament: '^4.17.1', flags: '--prefer-lowest' }
+          - { php: '8.3', laravel: '^12.0', testbench: '^10.0', pest: '^3.0', filament: '^4.17.1', flags: '--prefer-lowest' }
     name: PHP ${{ matrix.php }} / Laravel ${{ matrix.laravel }} / Filament ${{ matrix.filament }} ${{ matrix.flags }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with: { php-version: '${{ matrix.php }}', extensions: intl, coverage: none }
       - run: >
           composer require --dev --no-interaction --no-update
@@ -33,6 +43,5 @@ jobs:
           "pestphp/pest-plugin-laravel:${{ matrix.pest }}"
       - run: composer require "filament/filament:${{ matrix.filament }}" --no-interaction --no-update
       - run: composer update --prefer-stable ${{ matrix.flags }} --no-interaction
-      - run: vendor/bin/pint --test
       - run: vendor/bin/phpstan analyse --memory-limit=1G
       - run: vendor/bin/pest

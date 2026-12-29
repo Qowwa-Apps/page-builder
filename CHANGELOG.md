@@ -2,6 +2,15 @@
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com), versioning: SemVer.
 
 ## [Unreleased]
+
+## [0.1.2] - 2026-12-29
+### Changed
+- Minimum PHP is now 8.3. On PHP 8.2 Composer refuses to install Filament's `openspout/openspout` dependency, because the version that fixes its [security advisory](https://github.com/openspout/openspout/security/advisories/GHSA-84qc-g7hh-cwgg) needs PHP 8.3.
+
+### Documentation
+- Security policy (`.github/SECURITY.md`) with a private way to report vulnerabilities.
+
+## [0.1.1] - 2026-12-06
 ### Documentation
 - Complete user documentation: a short README and guides under `docs/`.
 

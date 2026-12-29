@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| PHP | 8.2 or newer (Laravel 13 needs 8.3) |
+| PHP | 8.3 or newer |
 | Filament | 4.17.1+ or 5.12.1+, with at least one panel |
 | Laravel | 12 or 13 |
 | Cache | A persistent store (`database`, `redis`, `file`). Drafts and undo history live there; `array` loses them |
